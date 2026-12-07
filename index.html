@@ -1,0 +1,2520 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ほーぷ＆ほうび - やりたい・欲しい＆実績ライフログ</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ほーぷ＆ほうび" />
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%E3%81%BB%E3%83%BC%E3%81%B7%EF%BC%86%E3%81%BB%E3%81%86%E3%81%B3%22%2C%22short_name%22%3A%22%E3%81%BB%E3%83%BC%E3%81%B7%EF%BC%86%E3%81%BB%E3%81%86%E3%81%B3%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#162032',
+              925: '#0b1120',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet (Dark Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Google Identity Services (OAuth2 for Google Drive) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Leaflet Dark Customization */
+    .leaflet-container { background: #0b1120 !important; font-family: inherit; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #1e293b !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #334155;
+      border-radius: 12px !important;
+    }
+    .leaflet-popup-close-button { color: #94a3b8 !important; }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5); font-size: 15px;
+    }
+    .custom-pin-wish {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; border: 2px dashed #f472b6;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5); font-size: 15px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 sm:pb-10 bg-slate-900 text-slate-100 selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 via-amber-500 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 text-lg">
+          🎁
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base sm:text-lg tracking-tight text-white truncate">ほーぷ＆ほうび</h1>
+          <p class="text-[10px] text-slate-400 hidden sm:block">✨ほーぷ（やりたい・欲しい）＆ 🎁ほうび（実績）</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden sm:flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+        <button onclick="switchTab('log')" data-nav="log" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="list" class="w-3.5 h-3.5"></i>記録一覧
+        </button>
+        <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i>カレンダー
+        </button>
+        <button onclick="switchTab('map')" data-nav="map" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>マップ
+        </button>
+        <button onclick="switchTab('stats')" data-nav="stats" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>統計
+        </button>
+      </nav>
+
+      <!-- Sync & Add Buttons -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openDriveModal()" id="syncBadgeBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="syncStatusText" class="max-w-[96px] sm:max-w-[140px] truncate">同期・マップ連携</span>
+        </button>
+        <button onclick="openEntryModal()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>記録する
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- TAB 1: LOG VIEW -->
+    <section id="view-log" class="space-y-3">
+      <!-- Category Tabs + View Toggle -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Category Filter: 食事 -> 施設 -> 購入品 -> すべて (一番右) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="mainCatFilters">
+          <button onclick="setMainCatFilter('meal')" data-mcat="meal" class="mcat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition">
+            🍽️ 食事
+          </button>
+          <button onclick="setMainCatFilter('facility')" data-mcat="facility" class="mcat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition">
+            🏛️ 施設
+          </button>
+          <button onclick="setMainCatFilter('purchase')" data-mcat="purchase" class="mcat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition">
+            🛍️ 購入品
+          </button>
+          <button onclick="setMainCatFilter('all')" data-mcat="all" class="mcat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition">
+            📋 すべて
+          </button>
+        </div>
+
+        <!-- Timeline / Grid Switch -->
+        <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700 shrink-0">
+          <button onclick="setDisplayMode('timeline')" id="modeTimelineBtn" class="p-1.5 rounded-md transition" title="リスト表示">
+            <i data-lucide="layout-list" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setDisplayMode('grid')" id="modeGridBtn" class="p-1.5 rounded-md transition" title="写真グリッド">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hope (Future/Wish) vs Houbi (Past/Done) Filter Bar -->
+      <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 shrink-0">
+          <button onclick="setStatusFilter('all')" data-sfilter="all" class="sfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">
+            すべて <span id="countAll" class="text-[10px] opacity-75">0</span>
+          </button>
+          <button onclick="setStatusFilter('wish')" data-sfilter="wish" class="sfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">
+            ✨ ほーぷ <span id="countWish" class="text-[10px] opacity-75">0</span>
+          </button>
+          <button onclick="setStatusFilter('done')" data-sfilter="done" class="sfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">
+            🎁 ほうび <span id="countDone" class="text-[10px] opacity-75">0</span>
+          </button>
+        </div>
+
+        <button onclick="toggleFavOnly()" id="favOnlyBtn" class="px-3 py-1.5 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-300 flex items-center gap-1 hover:border-slate-600 transition shrink-0">
+          <i data-lucide="heart" class="w-3.5 h-3.5"></i>お気に入り
+        </button>
+      </div>
+
+      <!-- Search & Rating Bar -->
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="searchInput" oninput="renderLogs()" placeholder="タイトル、お店・施設名、タグ、メモで検索..." class="w-full pl-9 pr-8 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500" />
+          <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <select id="ratingFilter" onchange="renderLogs()" class="px-3 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500 shrink-0">
+          <option value="0">評価/期待度: 全て</option>
+          <option value="5">★★★★★ (5)</option>
+          <option value="4">★★★★☆ (4以上)</option>
+          <option value="3">★★★☆☆ (3以上)</option>
+        </select>
+      </div>
+
+      <!-- Records Container -->
+      <div id="recordsContainer"></div>
+    </section>
+
+    <!-- TAB 2: CALENDAR VIEW -->
+    <section id="view-calendar" class="hidden space-y-4">
+      <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="changeCalMonth(-1)" class="p-2 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <h2 id="calMonthTitle" class="font-bold text-base text-white"></h2>
+          <button onclick="changeCalMonth(1)" class="p-2 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-medium text-slate-400 pb-2">
+          <div class="text-rose-400">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-sky-400">土</div>
+        </div>
+        <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <!-- Selected Day Records -->
+      <div id="calDayDetails" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 3: MAP VIEW -->
+    <section id="view-map" class="hidden space-y-3">
+      <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl overflow-hidden">
+        <div class="p-3 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>食事</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>施設</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>購入品</span>
+            <span class="inline-flex items-center gap-1 text-pink-300"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-pink-400"></span>✨ほーぷ</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="openMapsListModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs text-emerald-300 font-semibold flex items-center gap-1">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>Googleマップ保存リスト連携
+            </button>
+            <button onclick="centerMapToUser()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 flex items-center gap-1">
+              <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>現在地
+            </button>
+            <button onclick="fitMapBounds()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 flex items-center gap-1">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>全体表示
+            </button>
+          </div>
+        </div>
+        <div id="mapContainer" class="w-full h-[360px] sm:h-[460px] z-10"></div>
+      </div>
+      <div id="mapSpotList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </section>
+
+    <!-- TAB 4: STATS VIEW -->
+    <section id="view-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsSummaryCards"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-1.5">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-amber-400"></i>カテゴリ別支出・件数（🎁ほうび）
+          </h3>
+          <div id="statsCategoryBreakdown" class="space-y-3"></div>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>よく行く場所・ショップ TOP5
+          </h3>
+          <div id="statsTopPlaces" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Floating Action Button -->
+  <button onclick="openEntryModal()" class="sm:hidden fixed right-4 bottom-20 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-xl shadow-amber-500/30 flex items-center justify-center active:scale-95 transition" aria-label="新規記録">
+    <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 h-16">
+    <button onclick="switchTab('log')" data-nav="log" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+      <i data-lucide="list" class="w-5 h-5"></i><span>記録</span>
+    </button>
+    <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+      <i data-lucide="calendar" class="w-5 h-5"></i><span>カレンダー</span>
+    </button>
+    <button onclick="switchTab('map')" data-nav="map" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+      <i data-lucide="map-pin" class="w-5 h-5"></i><span>マップ</span>
+    </button>
+    <button onclick="switchTab('stats')" data-nav="stats" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i><span>統計</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: ADD / EDIT RECORD -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-850 border border-slate-700 w-full sm:max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <h2 id="entryModalTitle" class="font-bold text-base text-white">新しい記録</h2>
+        <button onclick="closeEntryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="entryForm" onsubmit="saveEntry(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="entryId" />
+
+        <!-- Status Selector: Hope (Future) vs Houbi (Done) -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">モード（✨ ほーぷ＝未来 ／ 🎁 ほうび＝実績）</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="selectFormStatus('wish')" data-fstatus="wish" class="fstatus-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>✨</span><span id="statusWishLabel">ほーぷ（やりたい・欲しい）</span>
+            </button>
+            <button type="button" onclick="selectFormStatus('done')" data-fstatus="done" class="fstatus-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>🎁</span><span id="statusDoneLabel">ほうび（行った・食べた・買った）</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Category Selector -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">記録カテゴリ</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectFormMainCat('meal')" data-fcat="meal" class="fcat-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              🍽️ 食事
+            </button>
+            <button type="button" onclick="selectFormMainCat('facility')" data-fcat="facility" class="fcat-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              🏛️ 施設
+            </button>
+            <button type="button" onclick="selectFormMainCat('purchase')" data-fcat="purchase" class="fcat-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              🛍️ 購入品
+            </button>
+          </div>
+        </div>
+
+        <!-- Photo Capture & Upload -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-slate-400">写真・スクショ（最大4枚・EXIF位置自動取得）</label>
+            <span id="photoCountLabel" class="text-[11px] text-slate-400">0 / 4枚</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold cursor-pointer transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>カメラで撮影</span>
+              <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageFiles(this.files)" />
+            </label>
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer transition">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+              <span>アルバムから選択</span>
+              <input type="file" id="albumInput" accept="image/*" multiple class="hidden" onchange="handleImageFiles(this.files)" />
+            </label>
+          </div>
+          <div id="photoPreviewGrid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Title & Subcategory -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label id="titleLabel" class="block text-xs font-medium text-slate-400 mb-1">メニュー・タイトル *</label>
+            <input type="text" id="entryTitle" oninput="updateLinkCandidates()" required placeholder="例: 特製醤油ラーメン" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">区分</label>
+            <select id="entrySubCat" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"></select>
+          </div>
+        </div>
+
+        <!-- Date/Time & Price -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label id="dateLabel" class="text-xs font-medium text-slate-400">日時</label>
+              <button type="button" onclick="clearDateTime()" id="clearDateBtn" class="hidden text-[10px] text-pink-300 hover:underline">未定にする</button>
+            </div>
+            <input type="datetime-local" id="entryDateTime" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label id="priceLabel" class="block text-xs font-medium text-slate-400 mb-1">金額 (円)</label>
+            <input type="number" id="entryPrice" min="0" step="1" placeholder="1200" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- Place & Location -->
+        <div class="space-y-2 bg-slate-800/50 p-3 rounded-xl border border-slate-700/70">
+          <div class="flex items-center justify-between gap-2">
+            <label id="placeLabel" class="text-xs font-medium text-slate-300">お店・施設・購入先</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openPlaceInGoogleMapsForm()" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-medium flex items-center gap-1 transition" title="Googleマップで開いて保存リストへ追加">
+                <i data-lucide="bookmark" class="w-3 h-3"></i>マップで保存
+              </button>
+              <button type="button" onclick="getCurrentLocation()" id="gpsBtn" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[11px] font-medium flex items-center gap-1 transition">
+                <i data-lucide="map-pin" class="w-3 h-3"></i>現在地
+              </button>
+            </div>
+          </div>
+          <input type="text" id="entryPlace" oninput="updateLinkCandidates()" placeholder="例: 麺屋 〇〇 本店" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500" />
+          <input type="text" id="entryAddress" oninput="updateLinkCandidates()" placeholder="住所・エリア（自動入力または手入力）" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500" />
+          <div id="gpsStatusBar" class="hidden flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-2.5 py-1.5 rounded-lg">
+            <span id="gpsCoordsText" class="truncate"></span>
+            <button type="button" onclick="clearLocationCoords()" class="text-emerald-200 hover:text-white underline ml-2 shrink-0">ピン解除</button>
+          </div>
+          <input type="hidden" id="entryLat" />
+          <input type="hidden" id="entryLng" />
+        </div>
+
+        <!-- Category-Specific External Links + Google Maps Place/List URL -->
+        <div class="space-y-2.5 bg-slate-800/50 p-3 rounded-xl border border-slate-700/70">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-slate-300">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>関連リンク・GoogleマップURL（任意）</span>
+            </div>
+            <button type="button" onclick="toggleCandidatePanel()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-semibold flex items-center gap-1 transition">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>名称・住所から候補を検索
+            </button>
+          </div>
+
+          <!-- Auto-Generated Search Candidate Panel -->
+          <div id="linkCandidatePanel" class="hidden bg-slate-900/90 border border-slate-700 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-400">タップで検索候補を別タブで開きます（URLをコピーして下欄に貼付可）</span>
+              <button type="button" onclick="toggleCandidatePanel(false)" class="text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="linkCandidateButtons" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div>
+            <label id="primaryUrlLabel" class="block text-[11px] font-medium text-slate-400 mb-1">公式ページ URL</label>
+            <div class="flex gap-1.5">
+              <input type="url" id="entryPrimaryUrl" placeholder="https://..." class="flex-1 min-w-0 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <button type="button" onclick="pasteToInput('entryPrimaryUrl')" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-[11px] text-slate-200 shrink-0 flex items-center gap-1">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>貼付
+              </button>
+            </div>
+          </div>
+          <div>
+            <label id="secondaryUrlLabel" class="block text-[11px] font-medium text-slate-400 mb-1">口コミ・レビュー URL</label>
+            <div class="flex gap-1.5">
+              <input type="url" id="entrySecondaryUrl" placeholder="https://..." class="flex-1 min-w-0 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <button type="button" onclick="pasteToInput('entrySecondaryUrl')" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-[11px] text-slate-200 shrink-0 flex items-center gap-1">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>貼付
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-emerald-300/90 mb-1">Googleマップ スポット / 保存リスト共有URL</label>
+            <div class="flex gap-1.5">
+              <input type="url" id="entryMapsUrl" placeholder="https://maps.app.goo.gl/... または Googleマップの共有リンク" class="flex-1 min-w-0 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              <button type="button" onclick="pasteToInput('entryMapsUrl')" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-[11px] text-slate-200 shrink-0 flex items-center gap-1">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>貼付
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rating & Favorite -->
+        <div class="flex items-center justify-between bg-slate-800/50 px-3 py-2.5 rounded-xl border border-slate-700/70">
+          <div class="flex items-center gap-1" id="starRatingInput">
+            <span id="ratingLabel" class="text-xs text-slate-400 mr-2">満足度:</span>
+            <button type="button" onclick="setFormRating(1)" class="star-btn text-xl text-slate-600">★</button>
+            <button type="button" onclick="setFormRating(2)" class="star-btn text-xl text-slate-600">★</button>
+            <button type="button" onclick="setFormRating(3)" class="star-btn text-xl text-slate-600">★</button>
+            <button type="button" onclick="setFormRating(4)" class="star-btn text-xl text-slate-600">★</button>
+            <button type="button" onclick="setFormRating(5)" class="star-btn text-xl text-slate-600">★</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" id="entryFav" class="rounded bg-slate-700 border-slate-600 text-rose-500 focus:ring-0" />
+            <span>お気に入り</span>
+          </label>
+        </div>
+
+        <!-- Tags -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">タグ（カンマまたはスペース区切り）</label>
+          <input type="text" id="entryTags" placeholder="例: ラーメン 醤油 リピ確定" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500" />
+          <div id="suggestedTags" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <!-- Memo -->
+        <div>
+          <label id="memoLabel" class="block text-xs font-medium text-slate-400 mb-1">感想・メモ</label>
+          <textarea id="entryMemo" rows="3" placeholder="味の感想、施設の快適さ、購入品のレビューなど..." class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeEntryModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">キャンセル</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold shadow-lg shadow-amber-500/20 transition">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: RECORD DETAIL VIEW -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-850 border border-slate-700 w-full sm:max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="detailStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+          <span id="detailCatBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full truncate"></span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="detailEditBtn" class="p-2 rounded-lg text-slate-300 hover:text-amber-400 hover:bg-slate-800" title="編集">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
+          <button id="detailDeleteBtn" class="p-2 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-slate-800" title="削除">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="closeDetailModal()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="detailBody" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: GOOGLE DRIVE SYNC & GOOGLE MAPS LIST INTEGRATION -->
+  <div id="driveModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-850 border border-slate-700 w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-bold text-base text-white flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-amber-400"></i>同期・Googleマップ保存リスト連携
+        </h2>
+        <button onclick="closeDriveModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+
+        <!-- Section A: Google Maps Saved Lists Integration -->
+        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="bookmark" class="w-4 h-4"></i>Googleマップ保存リスト連携
+            </h3>
+            <a href="https://www.google.com/maps/@/data=!3m1!4b1!4m2!11m1!2s" target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-300 underline flex items-center gap-0.5">
+              Googleマップの保存済を開く <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Googleマップの「行きたい場所」「お気に入り」などの保存リスト（Google Takeout の <code class="text-emerald-300">CSV</code> または <code class="text-emerald-300">Saved Places.json</code>）を一括で<strong>「✨ほーぷ」</strong>に取り込めます。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="file-up" class="w-4 h-4"></i>保存リストCSV / JSON取込
+              <input type="file" accept=".csv,.json,text/csv,application/json" class="hidden" onchange="importGoogleMapsSavedList(this.files[0]); this.value='';" />
+            </label>
+            <a href="https://takeout.google.com/settings/takeout/custom/maps,mymaps" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download-cloud" class="w-4 h-4 text-sky-400"></i>Takeoutで保存リスト出力
+            </a>
+          </div>
+          <!-- Save / Open Favorite Maps List URL -->
+          <div class="pt-1 border-t border-emerald-500/20 space-y-1.5">
+            <label class="block text-[11px] text-slate-300">よく使うGoogleマップ共有リストURL（クイック起動用）</label>
+            <div class="flex gap-1.5">
+              <input type="url" id="sharedMapsListUrlInput" placeholder="https://maps.app.goo.gl/...（Googleマップのリスト共有リンク）" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white" />
+              <button type="button" onclick="saveAndOpenSharedMapsList()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white shrink-0">
+                保存して開く
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section B: Google Drive Sync -->
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400">Google Drive 同期状態</span>
+            <span id="driveModalStatus" class="text-xs font-semibold text-amber-400">未接続（ローカル保存中）</span>
+          </div>
+          <p id="driveLastSyncInfo" class="text-[11px] text-slate-400">最終同期: なし</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-300">Google OAuth クライアント ID</label>
+          <input type="text" id="googleClientIdInput" placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500" />
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            サインインすると、記録の追加・編集・削除時に自動で <code class="text-amber-300">hope_and_houbi_backup.json</code> へ即時保存し、複数端末間で自動同期します。
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="connectGoogleDrive()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+              Googleでサインインして同期開始
+            </button>
+            <button onclick="disconnectGoogleDrive()" id="disconnectDriveBtn" class="hidden py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+              切断
+            </button>
+          </div>
+        </div>
+
+        <!-- Manual Drive Sync Actions -->
+        <div id="driveManualActions" class="hidden grid grid-cols-2 gap-2 pt-1">
+          <button onclick="syncToDrive(true)" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-upload" class="w-4 h-4 text-sky-400"></i>今すぐDriveへ保存
+          </button>
+          <button onclick="pullFromDrive(true)" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-4 h-4 text-emerald-400"></i>Driveから最新読込
+          </button>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Local JSON Export / Import -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-300">アプリデータJSONバックアップ</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportJsonFile()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i>JSON書き出し
+            </button>
+            <label class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>JSON復元
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonFile(this.files[0])" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-800 border border-slate-600 text-xs font-medium text-white shadow-xl transition"></div>
+
+  <script>
+    // ==========================================
+    // CONFIG & STATE
+    // ==========================================
+    const STORAGE_KEY = 'hope_and_houbi_records_v1';
+    const LEGACY_STORAGE_KEY = 'matakucchatta_records_v1';
+    const CLIENT_ID_KEY = 'hope_and_houbi_google_client_id';
+    const LEGACY_CLIENT_ID_KEY = 'matakucchatta_google_client_id';
+    const SHARED_MAPS_LIST_KEY = 'hope_and_houbi_shared_maps_list_url';
+    const DRIVE_FILE_NAME = 'hope_and_houbi_backup.json';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+    const MAIN_CATEGORIES = {
+      meal: {
+        label: '食事',
+        doneVerb: '食べた',
+        wishVerb: '食べたい',
+        icon: '🍽️',
+        badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+        pinColor: '#f59e0b',
+        titleLabel: 'メニュー・料理名 *',
+        titlePlaceholder: '例: 特製醤油ラーメン',
+        placeLabel: 'お店・場所',
+        placePlaceholder: '例: 麺屋 〇〇 本店',
+        priceLabel: '食費 (円)',
+        wishPriceLabel: '予算目安 (円)',
+        primaryUrlLabel: '公式ページ / 予約URL',
+        primaryUrlPlaceholder: 'https://...（店舗公式・Instagram・予約サイトなど）',
+        primaryBtnText: '公式ページ',
+        primaryBtnIcon: 'globe',
+        secondaryUrlLabel: '口コミ・グルメサイトURL',
+        secondaryUrlPlaceholder: 'https://...（食べログ・Googleマップ口コミ・Rettyなど）',
+        secondaryBtnText: '口コミを見る',
+        secondaryBtnIcon: 'message-square-text',
+        subCats: ['昼食', '夕食', '朝食', 'カフェ・間食', '飲み会', '自炊・お弁当'],
+        suggestedTags: ['ラーメン', '焼肉', 'カフェ', 'コスパ良し', 'リピ確定', '気になる店']
+      },
+      facility: {
+        label: '施設',
+        doneVerb: '行った',
+        wishVerb: '行きたい',
+        icon: '🏛️',
+        badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
+        pinColor: '#0ea5e9',
+        titleLabel: '施設・イベント名 *',
+        titlePlaceholder: '例: 〇〇天然温泉・サウナ',
+        placeLabel: '施設名・スポット',
+        placePlaceholder: '例: 〇〇スパ＆リゾート',
+        priceLabel: '利用料 (円)',
+        wishPriceLabel: '予算目安 (円)',
+        primaryUrlLabel: '公式ページ / チケット予約URL',
+        primaryUrlPlaceholder: 'https://...（施設公式HP・じゃらん・アソビューなど）',
+        primaryBtnText: '公式ページ',
+        primaryBtnIcon: 'globe',
+        secondaryUrlLabel: '口コミ・レビューURL',
+        secondaryUrlPlaceholder: 'https://...（Googleマップ・サウナイキタイ・いこーよなど）',
+        secondaryBtnText: '口コミを見る',
+        secondaryBtnIcon: 'message-square-text',
+        subCats: ['温泉・サウナ', '宿泊・ホテル', '観光・レジャー', '公園・キャンプ', '商業施設', 'ジム・その他'],
+        suggestedTags: ['サウナ', '温泉', '絶景', '家族向け', '駐車場あり', '週末候補']
+      },
+      purchase: {
+        label: '購入品',
+        doneVerb: '買った',
+        wishVerb: '欲しい',
+        icon: '🛍️',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        pinColor: '#10b981',
+        titleLabel: '商品名・アイテム名 *',
+        titlePlaceholder: '例: ワイヤレスイヤホン',
+        placeLabel: '購入店・サイト',
+        placePlaceholder: '例: Amazon / 〇〇ショップ',
+        priceLabel: '購入金額 (円)',
+        wishPriceLabel: '予定価格 (円)',
+        primaryUrlLabel: '公式製品ページ / 商品URL',
+        primaryUrlPlaceholder: 'https://...（メーカー公式・Amazon・楽天の商品ページなど）',
+        primaryBtnText: '公式・商品ページ',
+        primaryBtnIcon: 'shopping-bag',
+        secondaryUrlLabel: '取扱説明書 / マニュアルURL',
+        secondaryUrlPlaceholder: 'https://...（オンライン取説・PDFマニュアル・サポートページ）',
+        secondaryBtnText: 'マニュアル・説明書',
+        secondaryBtnIcon: 'book-open',
+        subCats: ['ガジェット・家電', 'ファッション', 'お取り寄せ・食品', '書籍・趣味', '日用品', 'その他'],
+        suggestedTags: ['買ってよかった', 'ガジェット', 'セール待ち', '比較検討中', 'プレゼント']
+      }
+    };
+
+    let records = [];
+    let currentTab = 'log';
+    let mainCatFilter = 'all'; // 'meal' | 'facility' | 'purchase' | 'all'
+    let statusFilter = 'all';  // 'all' | 'wish' | 'done'
+    let displayMode = 'timeline'; // 'timeline' | 'grid'
+    let favOnly = false;
+    let calDate = new Date();
+    let selectedCalDay = null;
+
+    // Form temporary state
+    let formStatus = 'wish'; // 'wish' (ほーぷ) | 'done' (ほうび)
+    let formMainCat = 'meal';
+    let formPhotos = [];
+    let formRating = 4;
+
+    // Map state
+    let leafletMap = null;
+    let mapMarkersLayer = null;
+
+    // Google Drive Sync state
+    let tokenClient = null;
+    let accessToken = null;
+    let driveFileId = null;
+    let lastKnownDriveModified = null;
+    let pendingSync = false;
+    let syncInProgress = false;
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocalRecords();
+      const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || localStorage.getItem(LEGACY_CLIENT_ID_KEY) || '';
+      document.getElementById('googleClientIdInput').value = savedClientId;
+      document.getElementById('sharedMapsListUrlInput').value = localStorage.getItem(SHARED_MAPS_LIST_KEY) || '';
+
+      setMainCatFilter('all');
+      setStatusFilter('all');
+      setDisplayMode('timeline');
+      switchTab('log');
+      lucide.createIcons();
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && accessToken) {
+          if (pendingSync) syncToDrive(false);
+          else pullFromDrive(false);
+        }
+      });
+
+      window.addEventListener('online', () => {
+        if (accessToken && pendingSync) syncToDrive(false);
+      });
+    });
+
+    function normalizeRecord(r) {
+      if (!r.mainCat) r.mainCat = 'meal';
+      if (!r.status) r.status = 'done';
+      return r;
+    }
+
+    function loadLocalRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (raw) {
+          records = JSON.parse(raw).map(normalizeRecord);
+          if (!localStorage.getItem(STORAGE_KEY)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          }
+        } else {
+          records = getSampleRecords();
+          saveLocalRecords(false);
+        }
+      } catch (e) {
+        console.error(e);
+        records = [];
+      }
+    }
+
+    function saveLocalRecords(triggerAutoSync = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateStatusCounts();
+      if (triggerAutoSync) {
+        if (accessToken) {
+          syncToDrive(false);
+        } else if (localStorage.getItem(CLIENT_ID_KEY)) {
+          pendingSync = true;
+          updateSyncBadge('pending', '未同期(要接続)');
+        }
+      }
+    }
+
+    function getSampleRecords() {
+      const now = new Date();
+      const iso = (offsetHours) => {
+        const d = new Date(now.getTime() - offsetHours * 3600 * 1000);
+        return d.toISOString().slice(0, 16);
+      };
+      return [
+        {
+          id: 'sample-1',
+          status: 'done',
+          mainCat: 'meal',
+          subCat: '昼食',
+          title: '炭火焼きハンバーグ＆ガーリックライス',
+          dateTime: iso(3),
+          price: 1680,
+          place: 'グリルキッチン 炎',
+          address: '千葉県浦安市周辺',
+          lat: 35.653,
+          lng: 139.902,
+          primaryUrl: '',
+          secondaryUrl: '',
+          mapsUrl: '',
+          rating: 5,
+          favorite: true,
+          tags: ['ハンバーグ', 'ランチ', 'リピ確定'],
+          memo: '肉汁がたっぷりで特製オニオンソースとの相性が抜群。',
+          photos: []
+        },
+        {
+          id: 'sample-2',
+          status: 'wish',
+          mainCat: 'facility',
+          subCat: '温泉・サウナ',
+          title: '絶景インフィニティ露天風呂＆薪サウナ',
+          dateTime: '',
+          price: 1500,
+          place: 'スパリゾート 岬の湯',
+          address: '千葉県木更津市',
+          lat: 35.381,
+          lng: 139.925,
+          primaryUrl: '',
+          secondaryUrl: '',
+          mapsUrl: '',
+          rating: 5,
+          favorite: true,
+          tags: ['サウナ', '行きたい', '週末候補'],
+          memo: '東京湾を一望できるサウナが話題。次の休日にドライブで行きたい！',
+          photos: []
+        },
+        {
+          id: 'sample-3',
+          status: 'wish',
+          mainCat: 'purchase',
+          subCat: 'ガジェット・家電',
+          title: 'ノイズキャンセリング対応 骨伝導イヤホン',
+          dateTime: '',
+          price: 19800,
+          place: 'Amazon.co.jp',
+          address: '',
+          lat: null,
+          lng: null,
+          primaryUrl: '',
+          secondaryUrl: '',
+          mapsUrl: '',
+          rating: 4,
+          favorite: false,
+          tags: ['ガジェット', 'セール待ち'],
+          memo: 'ランニングや作業中のながら聴き用に検討中。',
+          photos: []
+        }
+      ];
+    }
+
+    // ==========================================
+    // GOOGLE MAPS SAVED LIST INTEGRATION
+    // ==========================================
+    function openMapsListModal() {
+      openDriveModal();
+    }
+
+    function saveAndOpenSharedMapsList() {
+      const url = sanitizeUrl(document.getElementById('sharedMapsListUrlInput').value);
+      if (!url) {
+        showToast('有効なGoogleマップ共有URL（https://...）を入力してください');
+        return;
+      }
+      localStorage.setItem(SHARED_MAPS_LIST_KEY, url);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('共有リストURLを保存しました');
+    }
+
+    function buildGoogleMapsPlaceSaveUrl(record) {
+      const custom = sanitizeUrl(record.mapsUrl);
+      if (custom) return custom;
+      if (record.lat != null && record.lng != null) {
+        const q = record.place ? `${record.place} ${record.lat},${record.lng}` : `${record.lat},${record.lng}`;
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      }
+      const q = [record.place || record.title, record.address].filter(Boolean).join(' ');
+      if (!q) return '';
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+    function openPlaceInGoogleMapsForm() {
+      const place = document.getElementById('entryPlace').value.trim() || document.getElementById('entryTitle').value.trim();
+      const addr = document.getElementById('entryAddress').value.trim();
+      const lat = document.getElementById('entryLat').value;
+      const lng = document.getElementById('entryLng').value;
+      const q = lat && lng ? `${place ? place + ' ' : ''}${lat},${lng}` : [place, addr].filter(Boolean).join(' ');
+      if (!q) {
+        showToast('先にタイトルまたはお店・施設名を入力してください');
+        return;
+      }
+      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cur);
+            cur = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function guessMainCatFromText(text) {
+      const s = (text || '').toLowerCase();
+      if (/(ラーメン|カフェ|食堂|居酒屋|焼肉|寿司|パン|スイーツ|レストラン|バー|うどん|そば|カレー|喫茶|ビストロ|イタリアン|中華)/.test(s)) {
+        return 'meal';
+      }
+      return 'facility';
+    }
+
+    function importGoogleMapsSavedList(file) {
+      if (!file) return;
+      const listLabel = file.name.replace(/\.(csv|json)$/i, '').trim();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = String(e.target.result || '').replace(/^\uFEFF/, '');
+          const importedItems = [];
+
+          if (file.name.toLowerCase().endsWith('.json') || content.trim().startsWith('{')) {
+            const data = JSON.parse(content);
+            const features = Array.isArray(data.features) ? data.features : [];
+            features.forEach((f, idx) => {
+              const props = f.properties || {};
+              const loc = props.location || {};
+              const title = props.Title || loc.name || props.name || `保存スポット ${idx + 1}`;
+              const address = loc.address || '';
+              const mapsUrl = props['Google Maps URL'] || props.url || '';
+              const memo = props.Comment || props.note || '';
+              let lat = null, lng = null;
+              if (f.geometry && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length >= 2) {
+                lng = Number(f.geometry.coordinates[0]);
+                lat = Number(f.geometry.coordinates[1]);
+              }
+              importedItems.push({ title, place: title, address, mapsUrl, memo, lat, lng, tags: listLabel ? ['Googleマップ保存', listLabel] : ['Googleマップ保存'] });
+            });
+          } else {
+            const rows = parseCsvRows(content).filter(r => r.some(cell => cell && cell.trim() !== ''));
+            if (rows.length < 2) throw new Error('Empty CSV');
+            const header = rows[0].map(h => h.trim().toLowerCase());
+            const idxTitle = header.findIndex(h => ['タイトル', 'title', 'name', '名称'].includes(h));
+            const idxNote = header.findIndex(h => ['メモ', 'note', 'コメント', 'comment', '説明'].includes(h));
+            const idxUrl = header.findIndex(h => ['url', 'link', 'google maps url'].includes(h));
+            const idxTags = header.findIndex(h => ['タグ', 'tags', 'tag'].includes(h));
+            const idxComment = header.findIndex(h => ['コメント', 'comment'].includes(h));
+
+            for (let i = 1; i < rows.length; i++) {
+              const r = rows[i];
+              const title = (idxTitle >= 0 ? r[idxTitle] : r[0] || '').trim();
+              if (!title) continue;
+              const note = (idxNote >= 0 ? r[idxNote] : r[1] || '').trim();
+              const comment = (idxComment >= 0 && idxComment !== idxNote ? r[idxComment] : '').trim();
+              const mapsUrl = (idxUrl >= 0 ? r[idxUrl] : r[2] || '').trim();
+              const rawTag = (idxTags >= 0 ? r[idxTags] : '').trim();
+              const tags = ['Googleマップ保存'];
+              if (listLabel && listLabel !== 'Saved Places') tags.push(listLabel);
+              if (rawTag) rawTag.split(/[\s,、]+/).forEach(t => { if (t && !tags.includes(t)) tags.push(t); });
+
+              let lat = null, lng = null;
+              const coordMatch = mapsUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || mapsUrl.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+              if (coordMatch) {
+                lat = Number(coordMatch[1]);
+                lng = Number(coordMatch[2]);
+              }
+
+              importedItems.push({
+                title,
+                place: title,
+                address: '',
+                mapsUrl,
+                memo: [note, comment].filter(Boolean).join('\n'),
+                lat,
+                lng,
+                tags
+              });
+            }
+          }
+
+          if (importedItems.length === 0) {
+            showToast('取り込めるスポットが見つかりませんでした');
+            return;
+          }
+
+          let addedCount = 0;
+          importedItems.forEach((item, idx) => {
+            const exists = records.some(r =>
+              (item.mapsUrl && r.mapsUrl === item.mapsUrl) ||
+              (r.title === item.title && (r.place === item.place || !r.place))
+            );
+            if (!exists) {
+              const mainCat = guessMainCatFromText(`${item.title} ${item.memo} ${item.tags.join(' ')}`);
+              records.unshift({
+                id: `gmap-${Date.now()}-${idx}`,
+                status: 'wish',
+                mainCat,
+                subCat: mainCat === 'meal' ? '昼食' : '観光・レジャー',
+                title: item.title,
+                dateTime: '',
+                price: null,
+                place: item.place,
+                address: item.address,
+                lat: item.lat,
+                lng: item.lng,
+                primaryUrl: '',
+                secondaryUrl: '',
+                mapsUrl: item.mapsUrl,
+                rating: 4,
+                favorite: false,
+                tags: item.tags,
+                memo: item.memo,
+                photos: [],
+                updatedAt: new Date().toISOString()
+              });
+              addedCount++;
+            }
+          });
+
+          saveLocalRecords(true);
+          setStatusFilter('wish');
+          switchTab('log');
+          closeDriveModal();
+          showToast(`Googleマップ保存リストから ${addedCount}件を「✨ほーぷ」に追加しました`);
+        } catch (err) {
+          console.error(err);
+          showToast('ファイルの読み込みに失敗しました（TakeoutのCSVまたはGeoJSONを選択してください）');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // NAVIGATION & FILTERING
+    // ==========================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['log', 'calendar', 'map', 'stats'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('bg-slate-700', active && !btn.closest('nav.sm\\:hidden'));
+        btn.classList.toggle('text-amber-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (tab === 'log') renderLogs();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'map') renderMap();
+      if (tab === 'stats') renderStats();
+      lucide.createIcons();
+    }
+
+    function setMainCatFilter(cat) {
+      mainCatFilter = cat;
+      document.querySelectorAll('.mcat-btn').forEach(btn => {
+        const active = btn.dataset.mcat === cat;
+        btn.className = active
+          ? 'mcat-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border bg-amber-500 text-slate-950 border-amber-400 shadow-sm transition'
+          : 'mcat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border bg-slate-800/90 text-slate-300 border-slate-700 hover:border-slate-600 transition';
+      });
+      updateStatusCounts();
+      renderLogs();
+    }
+
+    function setStatusFilter(st) {
+      statusFilter = st;
+      document.querySelectorAll('.sfilter-btn').forEach(btn => {
+        const active = btn.dataset.sfilter === st;
+        if (active) {
+          btn.className = st === 'wish'
+            ? 'sfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-pink-500 text-white shadow-sm transition'
+            : 'sfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-700 text-amber-400 shadow-sm transition';
+        } else {
+          btn.className = 'sfilter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        }
+      });
+      renderLogs();
+    }
+
+    function updateStatusCounts() {
+      const catFiltered = records.filter(r => mainCatFilter === 'all' || (r.mainCat || 'meal') === mainCatFilter);
+      const doneCnt = catFiltered.filter(r => (r.status || 'done') === 'done').length;
+      const wishCnt = catFiltered.filter(r => r.status === 'wish').length;
+      document.getElementById('countAll').textContent = catFiltered.length;
+      document.getElementById('countDone').textContent = doneCnt;
+      document.getElementById('countWish').textContent = wishCnt;
+    }
+
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      const tBtn = document.getElementById('modeTimelineBtn');
+      const gBtn = document.getElementById('modeGridBtn');
+      tBtn.className = mode === 'timeline' ? 'p-1.5 rounded-md bg-slate-700 text-amber-400' : 'p-1.5 rounded-md text-slate-400 hover:text-slate-200';
+      gBtn.className = mode === 'grid' ? 'p-1.5 rounded-md bg-slate-700 text-amber-400' : 'p-1.5 rounded-md text-slate-400 hover:text-slate-200';
+      renderLogs();
+    }
+
+    function toggleFavOnly() {
+      favOnly = !favOnly;
+      const btn = document.getElementById('favOnlyBtn');
+      btn.className = favOnly
+        ? 'px-3 py-1.5 bg-rose-500/20 border border-rose-500/40 rounded-xl text-xs text-rose-300 flex items-center gap-1 transition shrink-0'
+        : 'px-3 py-1.5 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-300 flex items-center gap-1 hover:border-slate-600 transition shrink-0';
+      renderLogs();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      renderLogs();
+    }
+
+    function getFilteredRecords() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+      const minRating = Number(document.getElementById('ratingFilter').value || 0);
+
+      return records
+        .filter(r => {
+          const st = r.status || 'done';
+          if (statusFilter !== 'all' && st !== statusFilter) return false;
+          if (mainCatFilter !== 'all' && (r.mainCat || 'meal') !== mainCatFilter) return false;
+          if (favOnly && !r.favorite) return false;
+          if (minRating > 0 && (r.rating || 0) < minRating) return false;
+          if (q) {
+            const hay = [
+              r.title, r.subCat, r.place, r.address, r.memo,
+              ...(r.tags || [])
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const da = a.dateTime ? new Date(a.dateTime).getTime() : 0;
+          const db = b.dateTime ? new Date(b.dateTime).getTime() : 0;
+          if (da !== db) return db - da;
+          return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+        });
+    }
+
+    function sanitizeUrl(url) {
+      if (!url) return '';
+      const trimmed = String(url).trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return '';
+    }
+
+    // ==========================================
+    // GOOGLE CALENDAR LINK BUILDER
+    // ==========================================
+    function buildGoogleCalendarUrl(record) {
+      if (!record || !record.dateTime) return '';
+      const start = new Date(record.dateTime);
+      if (isNaN(start.getTime())) return '';
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+
+      const toJstCalStr = (d) => {
+        const jst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${jst.getUTCFullYear()}${pad(jst.getUTCMonth() + 1)}${pad(jst.getUTCDate())}T${pad(jst.getUTCHours())}${pad(jst.getUTCMinutes())}00`;
+      };
+
+      const cat = MAIN_CATEGORIES[record.mainCat || 'meal'];
+      const isWish = record.status === 'wish';
+      const prefix = isWish ? `【ほーぷ:${cat.wishVerb}】` : `【ほうび:${cat.doneVerb}】`;
+      const text = `${prefix}${record.title || ''}`;
+
+      const detailsParts = [];
+      detailsParts.push(`カテゴリ: ${cat.label}${record.subCat ? ` / ${record.subCat}` : ''}`);
+      if (record.price) {
+        detailsParts.push(`${isWish ? '予算目安' : '金額'}: ¥${Number(record.price).toLocaleString()}`);
+      }
+      if (record.memo) {
+        detailsParts.push(`\n${record.memo}`);
+      }
+      const pUrl = sanitizeUrl(record.primaryUrl);
+      const sUrl = sanitizeUrl(record.secondaryUrl);
+      const mUrl = sanitizeUrl(record.mapsUrl);
+      if (pUrl) detailsParts.push(`\n${cat.primaryBtnText}: ${pUrl}`);
+      if (sUrl) detailsParts.push(`${cat.secondaryBtnText}: ${sUrl}`);
+      if (mUrl) detailsParts.push(`Googleマップ: ${mUrl}`);
+
+      const location = [record.place, record.address].filter(Boolean).join(' ');
+
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text,
+        dates: `${toJstCalStr(start)}/${toJstCalStr(end)}`,
+        ctz: 'Asia/Tokyo'
+      });
+      if (location) params.set('location', location);
+      if (detailsParts.length > 0) params.set('details', detailsParts.join('\n'));
+
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    // ==========================================
+    // COMPLETE WISH -> CONVERT TO DONE (ほうび化)
+    // ==========================================
+    function completeWishRecord(id, openEditAfter = false) {
+      const idx = records.findIndex(r => r.id === id);
+      if (idx < 0) return;
+      const cat = MAIN_CATEGORIES[records[idx].mainCat || 'meal'];
+      records[idx].status = 'done';
+      if (!records[idx].dateTime) {
+        records[idx].dateTime = getNowLocalInput();
+      }
+      records[idx].updatedAt = new Date().toISOString();
+      saveLocalRecords(true);
+      switchTab(currentTab);
+      showToast(`「🎁 ほうび（${cat.doneVerb}！）」に移動しました`);
+      if (openEditAfter) {
+        openEntryModal(id);
+      }
+    }
+
+    // ==========================================
+    // RENDER LOGS (MOBILE COMPACT HORIZONTAL CARD)
+    // ==========================================
+    function renderLogs() {
+      updateStatusCounts();
+      const list = getFilteredRecords();
+      const container = document.getElementById('recordsContainer');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-10 text-center space-y-3">
+            <div class="text-3xl">🎁</div>
+            <p class="text-sm font-medium text-slate-300">該当する記録がありません</p>
+            <p class="text-xs text-slate-400">「＋」ボタンから「✨ほーぷ」や「🎁ほうび」を追加、またはGoogleマップ保存リストを取り込めます</p>
+          </div>`;
+        return;
+      }
+
+      if (displayMode === 'grid') {
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
+        container.innerHTML = list.map(r => {
+          const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+          const isWish = r.status === 'wish';
+          const hasPhoto = r.photos && r.photos.length > 0;
+          const hasLinks = sanitizeUrl(r.primaryUrl) || sanitizeUrl(r.secondaryUrl) || sanitizeUrl(r.mapsUrl);
+          return `
+            <div onclick="openDetailModal('${r.id}')" class="group bg-slate-800/90 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80'} rounded-xl overflow-hidden cursor-pointer hover:border-amber-500/50 transition flex flex-col">
+              <div class="aspect-square bg-slate-900 relative overflow-hidden">
+                ${hasPhoto
+                  ? `<img src="${r.photos[0]}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+                  : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-600 gap-1"><span class="text-3xl">${cat.icon}</span><span class="text-[10px]">${isWish ? cat.wishVerb : '写真なし'}</span></div>`
+                }
+                <div class="absolute top-1.5 left-1.5 flex flex-col gap-1 items-start">
+                  ${isWish ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-500 text-white shadow">✨ ${cat.wishVerb}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border backdrop-blur-md ${cat.badgeClass}">
+                    ${cat.icon} ${escapeHtml(r.subCat || cat.label)}
+                  </span>
+                </div>
+                ${r.favorite ? `<span class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/70 flex items-center justify-center text-rose-400 text-xs">♥</span>` : ''}
+                ${hasPhoto && r.photos.length > 1 ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white">+${r.photos.length - 1}</span>` : ''}
+              </div>
+              <div class="p-2.5 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 class="font-bold text-xs text-white line-clamp-1">${escapeHtml(r.title)}</h3>
+                  <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(r.place || (r.dateTime ? formatDateShort(r.dateTime) : '日時未定'))}</p>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-slate-700/60">
+                  <span class="text-[11px] text-amber-400">${'★'.repeat(r.rating || 0)}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${hasLinks ? `<i data-lucide="link" class="w-3 h-3 text-sky-400"></i>` : ''}
+                    ${r.price ? `<span class="text-[11px] font-semibold text-slate-300">¥${Number(r.price).toLocaleString()}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+        lucide.createIcons();
+        return;
+      }
+
+      // TIMELINE MODE: Mobile = Compact Left Thumbnail + Right Details
+      container.className = 'space-y-2.5';
+      container.innerHTML = list.map(r => {
+        const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+        const isWish = r.status === 'wish';
+        const hasPhoto = r.photos && r.photos.length > 0;
+        const pUrl = sanitizeUrl(r.primaryUrl);
+        const sUrl = sanitizeUrl(r.secondaryUrl);
+        const mSaveUrl = buildGoogleMapsPlaceSaveUrl(r);
+        return `
+          <article onclick="openDetailModal('${r.id}')" class="bg-slate-800/90 hover:bg-slate-800 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80 hover:border-slate-600'} rounded-2xl p-3 sm:p-4 cursor-pointer transition flex flex-row gap-3 sm:gap-4 items-start">
+            ${hasPhoto ? `
+              <div class="relative w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-700/60">
+                <img src="${r.photos[0]}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover" />
+                ${r.photos.length > 1 ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/75 text-[10px] font-semibold text-white">+${r.photos.length - 1}</span>` : ''}
+              </div>
+            ` : ''}
+
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <!-- Top Meta Row -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${isWish
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/40 shrink-0">✨ ${cat.wishVerb}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">🎁 ${cat.doneVerb}</span>`
+                  }
+                  <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border shrink-0 ${cat.badgeClass}">
+                    ${cat.icon} ${escapeHtml(r.subCat || cat.label)}
+                  </span>
+                  <span class="text-[11px] text-slate-400 truncate">${r.dateTime ? formatDateShort(r.dateTime) : (isWish ? '予定未定' : '')}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${r.favorite ? `<span class="text-rose-400 text-xs">♥</span>` : ''}
+                  <button type="button" onclick="event.stopPropagation(); openEntryModal('${r.id}')" class="p-1 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-700/70" title="編集">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Title -->
+              <h3 class="font-bold text-sm sm:text-base text-white leading-snug line-clamp-1 sm:line-clamp-2">
+                ${escapeHtml(r.title)}
+              </h3>
+
+              <!-- Rating & Price & Place -->
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span class="text-amber-400 tracking-tighter">${'★'.repeat(r.rating || 0)}<span class="text-slate-600">${'★'.repeat(5 - (r.rating || 0))}</span></span>
+                ${r.price ? `<span class="font-semibold text-slate-200">${isWish ? '目安 ' : ''}¥${Number(r.price).toLocaleString()}</span>` : ''}
+                ${r.place ? `<span class="text-slate-300 flex items-center gap-1 truncate max-w-[180px] sm:max-w-xs"><i data-lucide="map-pin" class="w-3 h-3 text-slate-400 shrink-0"></i>${escapeHtml(r.place)}</span>` : ''}
+              </div>
+
+              <!-- Quick External Link Badges + Wish Complete Action + Google Maps Save -->
+              ${(pUrl || sUrl || mSaveUrl || isWish) ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5" onclick="event.stopPropagation()">
+                  ${isWish ? `
+                    <button type="button" onclick="completeWishRecord('${r.id}', false)" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[10px] sm:text-[11px] font-bold text-amber-300 transition">
+                      <i data-lucide="gift" class="w-3 h-3"></i>${cat.doneVerb}！（ほうびへ）
+                    </button>
+                  ` : ''}
+                  ${mSaveUrl && r.mainCat !== 'purchase' ? `
+                    <a href="${escapeHtml(mSaveUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[10px] sm:text-[11px] font-medium text-emerald-300 transition">
+                      <i data-lucide="bookmark" class="w-3 h-3"></i>マップで保存
+                    </a>
+                  ` : ''}
+                  ${pUrl ? `
+                    <a href="${escapeHtml(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[10px] sm:text-[11px] font-medium text-sky-300 transition">
+                      <i data-lucide="${cat.primaryBtnIcon}" class="w-3 h-3"></i>${cat.primaryBtnText}
+                    </a>
+                  ` : ''}
+                  ${sUrl ? `
+                    <a href="${escapeHtml(sUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-700/70 hover:bg-slate-700 border border-slate-600 text-[10px] sm:text-[11px] font-medium text-slate-200 transition">
+                      <i data-lucide="${cat.secondaryBtnIcon}" class="w-3 h-3"></i>${cat.secondaryBtnText}
+                    </a>
+                  ` : ''}
+                </div>
+              ` : ''}
+
+              <!-- Memo -->
+              ${r.memo ? `<p class="text-xs text-slate-400 line-clamp-1 sm:line-clamp-2 leading-relaxed">${escapeHtml(r.memo)}</p>` : ''}
+
+              <!-- Tags -->
+              ${r.tags && r.tags.length > 0 ? `
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  ${r.tags.slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-700/70 text-[10px] text-slate-300">#${escapeHtml(t)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </article>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // ENTRY MODAL (NEW & EDIT)
+    // ==========================================
+    function openEntryModal(editId = null) {
+      const form = document.getElementById('entryForm');
+      form.reset();
+      document.getElementById('entryId').value = '';
+      document.getElementById('linkCandidatePanel').classList.add('hidden');
+      formPhotos = [];
+
+      if (editId) {
+        const r = records.find(item => item.id === editId);
+        if (!r) return;
+        document.getElementById('entryModalTitle').textContent = '記録を編集';
+        document.getElementById('entryId').value = r.id;
+        selectFormMainCat(r.mainCat || 'meal', r.subCat);
+        selectFormStatus(r.status || 'done', true);
+        document.getElementById('entryTitle').value = r.title || '';
+        document.getElementById('entryDateTime').value = r.dateTime || '';
+        document.getElementById('entryPrice').value = r.price || '';
+        document.getElementById('entryPlace').value = r.place || '';
+        document.getElementById('entryAddress').value = r.address || '';
+        document.getElementById('entryPrimaryUrl').value = r.primaryUrl || '';
+        document.getElementById('entrySecondaryUrl').value = r.secondaryUrl || '';
+        document.getElementById('entryMapsUrl').value = r.mapsUrl || '';
+        document.getElementById('entryFav').checked = !!r.favorite;
+        document.getElementById('entryTags').value = (r.tags || []).join(' ');
+        document.getElementById('entryMemo').value = r.memo || '';
+        setFormRating(r.rating || 4);
+
+        if (r.lat != null && r.lng != null) {
+          setFormCoords(r.lat, r.lng);
+        } else {
+          clearLocationCoords();
+        }
+        formPhotos = [...(r.photos || [])];
+      } else {
+        document.getElementById('entryModalTitle').textContent = '新しい記録';
+        const defaultCat = mainCatFilter !== 'all' ? mainCatFilter : 'meal';
+        const defaultStatus = statusFilter === 'done' ? 'done' : 'wish';
+        selectFormMainCat(defaultCat);
+        selectFormStatus(defaultStatus, false);
+        setFormRating(4);
+        clearLocationCoords();
+      }
+
+      updateLinkCandidates();
+      renderPhotoPreviews();
+      document.getElementById('entryModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeEntryModal() {
+      document.getElementById('entryModal').classList.add('hidden');
+    }
+
+    function selectFormStatus(st, preserveDate = false) {
+      formStatus = st;
+      const cfg = MAIN_CATEGORIES[formMainCat];
+
+      document.querySelectorAll('.fstatus-btn').forEach(btn => {
+        const active = btn.dataset.fstatus === st;
+        if (active) {
+          btn.className = st === 'wish'
+            ? 'fstatus-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 bg-pink-500 text-white border-pink-400 shadow-sm transition'
+            : 'fstatus-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 border-amber-400 shadow-sm transition';
+        } else {
+          btn.className = 'fstatus-btn py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-600 transition';
+        }
+      });
+
+      const dtInput = document.getElementById('entryDateTime');
+      const clearBtn = document.getElementById('clearDateBtn');
+      if (st === 'wish') {
+        document.getElementById('dateLabel').textContent = '予定日時（任意・未定OK）';
+        document.getElementById('priceLabel').textContent = cfg.wishPriceLabel;
+        document.getElementById('ratingLabel').textContent = '期待度:';
+        document.getElementById('memoLabel').textContent = '気になるポイント・メモ';
+        clearBtn.classList.remove('hidden');
+        if (!preserveDate) dtInput.value = '';
+      } else {
+        document.getElementById('dateLabel').textContent = '日時';
+        document.getElementById('priceLabel').textContent = cfg.priceLabel;
+        document.getElementById('ratingLabel').textContent = '満足度:';
+        document.getElementById('memoLabel').textContent = '感想・メモ';
+        clearBtn.classList.add('hidden');
+        if (!preserveDate && !dtInput.value) dtInput.value = getNowLocalInput();
+      }
+    }
+
+    function clearDateTime() {
+      document.getElementById('entryDateTime').value = '';
+    }
+
+    function selectFormMainCat(catKey, selectedSubCat = null) {
+      formMainCat = catKey;
+      const cfg = MAIN_CATEGORIES[catKey];
+
+      document.querySelectorAll('.fcat-btn').forEach(btn => {
+        const active = btn.dataset.fcat === catKey;
+        btn.className = active
+          ? 'fcat-btn py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 border-amber-400 transition'
+          : 'fcat-btn py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-600 transition';
+      });
+
+      document.getElementById('statusWishLabel').textContent = `ほーぷ（${cfg.wishVerb}）`;
+      document.getElementById('statusDoneLabel').textContent = `ほうび（${cfg.doneVerb}）`;
+
+      document.getElementById('titleLabel').textContent = cfg.titleLabel;
+      document.getElementById('entryTitle').placeholder = cfg.titlePlaceholder;
+      document.getElementById('placeLabel').textContent = cfg.placeLabel;
+      document.getElementById('entryPlace').placeholder = cfg.placePlaceholder;
+      document.getElementById('priceLabel').textContent = formStatus === 'wish' ? cfg.wishPriceLabel : cfg.priceLabel;
+
+      document.getElementById('primaryUrlLabel').textContent = cfg.primaryUrlLabel;
+      document.getElementById('entryPrimaryUrl').placeholder = cfg.primaryUrlPlaceholder;
+      document.getElementById('secondaryUrlLabel').textContent = cfg.secondaryUrlLabel;
+      document.getElementById('entrySecondaryUrl').placeholder = cfg.secondaryUrlPlaceholder;
+
+      const subSelect = document.getElementById('entrySubCat');
+      subSelect.innerHTML = cfg.subCats.map(sc =>
+        `<option value="${sc}" ${sc === selectedSubCat ? 'selected' : ''}>${sc}</option>`
+      ).join('');
+
+      document.getElementById('suggestedTags').innerHTML = cfg.suggestedTags.map(t =>
+        `<button type="button" onclick="appendTag('${t}')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300">+ ${t}</button>`
+      ).join('');
+
+      updateLinkCandidates();
+    }
+
+    function toggleCandidatePanel(forceState = null) {
+      const panel = document.getElementById('linkCandidatePanel');
+      const willOpen = forceState !== null ? forceState : panel.classList.contains('hidden');
+      if (willOpen) {
+        const title = document.getElementById('entryTitle').value.trim();
+        const place = document.getElementById('entryPlace').value.trim();
+        if (!title && !place) {
+          showToast('先にタイトルやお店・施設名を入力してください');
+          return;
+        }
+        updateLinkCandidates();
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function updateLinkCandidates() {
+      const title = document.getElementById('entryTitle').value.trim();
+      const place = document.getElementById('entryPlace').value.trim();
+      const addr = document.getElementById('entryAddress').value.trim();
+      const container = document.getElementById('linkCandidateButtons');
+
+      const mainName = place || title;
+      const area = addr;
+      let candidates = [];
+
+      if (formMainCat === 'meal') {
+        const base = [place || title, area].filter(Boolean).join(' ');
+        candidates = [
+          { label: '📍 Googleマップで開く/保存', url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(base)}`, cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+          { label: '🔍 公式HP候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} 公式`)}`, cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+          { label: '🍴 食べログ候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} site:tabelog.com`)}`, cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+          { label: '📸 Instagram候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} site:instagram.com`)}`, cls: 'bg-pink-500/20 text-pink-300 border-pink-500/40' }
+        ];
+      } else if (formMainCat === 'facility') {
+        const base = [place || title, area].filter(Boolean).join(' ');
+        candidates = [
+          { label: '📍 Googleマップで開く/保存', url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(base)}`, cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+          { label: '🔍 公式サイト候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} 公式`)}`, cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+          { label: '♨️ サウナイキタイ候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} site:sauna-ikitai.com`)}`, cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
+          { label: '🏨 じゃらん・予約候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${base} site:jalan.net OR 予約`)}`, cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' }
+        ];
+      } else {
+        const item = title || place;
+        const shop = place && place !== title ? place : '';
+        candidates = [
+          { label: '🔍 公式製品ページ候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${item} 公式`)}`, cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+          { label: '📖 取扱説明書・マニュアル候補', url: `https://www.google.com/search?q=${encodeURIComponent(`${item} 取扱説明書 OR マニュアル`)}`, cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+          { label: '📄 PDFマニュアル直検索', url: `https://www.google.com/search?q=${encodeURIComponent(`${item} 取扱説明書 filetype:pdf`)}`, cls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+          { label: '🛒 Amazon商品・レビュー', url: `https://www.amazon.co.jp/s?k=${encodeURIComponent(item)}`, cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+        ];
+        if (shop) {
+          candidates.push({ label: `🏪 ${shop}で検索`, url: `https://www.google.com/search?q=${encodeURIComponent(`${item} ${shop}`)}`, cls: 'bg-slate-700 text-slate-200 border-slate-600' });
+        }
+      }
+
+      if (!mainName) {
+        container.innerHTML = `<span class="text-[11px] text-slate-500">名称を入力すると候補ボタンが表示されます</span>`;
+        return;
+      }
+
+      container.innerHTML = candidates.map(c => `
+        <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium hover:opacity-90 transition ${c.cls}">
+          <span>${escapeHtml(c.label)}</span>
+          <i data-lucide="external-link" class="w-3 h-3"></i>
+        </a>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function pasteToInput(inputId) {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          document.getElementById(inputId).value = text.trim();
+          showToast('クリップボードのURLを貼り付けました');
+        } else {
+          showToast('クリップボードが空です');
+        }
+      } catch (_) {
+        showToast('ブラウザの権限により自動貼付できませんでした。入力欄を長押しして貼り付けてください');
+      }
+    }
+
+    function appendTag(tag) {
+      const input = document.getElementById('entryTags');
+      const current = input.value.trim();
+      const parts = current ? current.split(/[\s,、]+/) : [];
+      if (!parts.includes(tag)) {
+        input.value = [...parts, tag].join(' ');
+      }
+    }
+
+    function setFormRating(val) {
+      formRating = val;
+      document.querySelectorAll('#starRatingInput .star-btn').forEach((btn, idx) => {
+        btn.classList.toggle('text-amber-400', idx < val);
+        btn.classList.toggle('text-slate-600', idx >= val);
+      });
+    }
+
+    async function handleImageFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const remaining = 4 - formPhotos.length;
+      if (remaining <= 0) {
+        showToast('写真は最大4枚まで登録できます');
+        return;
+      }
+
+      const files = Array.from(fileList).slice(0, remaining);
+      for (const file of files) {
+        try {
+          if (!document.getElementById('entryLat').value) {
+            const gps = await extractExifGps(file);
+            if (gps) {
+              setFormCoords(gps.lat, gps.lng);
+              reverseGeocode(gps.lat, gps.lng);
+              showToast('写真のEXIFから位置情報を取得しました');
+            }
+          }
+          const compressed = await compressImage(file, 1200, 0.78);
+          formPhotos.push(compressed);
+        } catch (err) {
+          console.error('Image error:', err);
+        }
+      }
+
+      document.getElementById('cameraInput').value = '';
+      document.getElementById('albumInput').value = '';
+      renderPhotoPreviews();
+    }
+
+    function removeFormPhoto(index) {
+      formPhotos.splice(index, 1);
+      renderPhotoPreviews();
+    }
+
+    function renderPhotoPreviews() {
+      document.getElementById('photoCountLabel').textContent = `${formPhotos.length} / 4枚`;
+      const grid = document.getElementById('photoPreviewGrid');
+      grid.innerHTML = formPhotos.map((src, i) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden bg-slate-800 border border-slate-700">
+          <img src="${src}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeFormPhoto(${i})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-rose-600 transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function compressImage(file, maxSide, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width > height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractExifGps(file) {
+      return new Promise((resolve) => {
+        if (!file.type.includes('jpeg') && !file.type.includes('jpg')) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const view = new DataView(e.target.result);
+            if (view.getUint16(0, false) !== 0xFFD8) return resolve(null);
+            let offset = 2;
+            while (offset < view.byteLength) {
+              const marker = view.getUint16(offset, false);
+              offset += 2;
+              if (marker === 0xFFE1) {
+                if (view.getUint32(offset + 2, false) !== 0x45786966) return resolve(null);
+                const tiff = offset + 8;
+                const little = view.getUint16(tiff, false) === 0x4949;
+                const ifd0 = tiff + view.getUint32(tiff + 4, little);
+                const entries = view.getUint16(ifd0, little);
+                let gpsOffset = null;
+                for (let i = 0; i < entries; i++) {
+                  const ent = ifd0 + 2 + i * 12;
+                  if (view.getUint16(ent, little) === 0x8825) {
+                    gpsOffset = tiff + view.getUint32(ent + 8, little);
+                    break;
+                  }
+                }
+                if (!gpsOffset) return resolve(null);
+                const gpsEntries = view.getUint16(gpsOffset, little);
+                let latRef = 'N', lngRef = 'E', latVal = null, lngVal = null;
+                const readRat = (pos) => view.getUint32(pos, little) / view.getUint32(pos + 4, little);
+                for (let i = 0; i < gpsEntries; i++) {
+                  const ent = gpsOffset + 2 + i * 12;
+                  const tag = view.getUint16(ent, little);
+                  const valOff = tiff + view.getUint32(ent + 8, little);
+                  if (tag === 1) latRef = String.fromCharCode(view.getUint8(ent + 8));
+                  if (tag === 3) lngRef = String.fromCharCode(view.getUint8(ent + 8));
+                  if (tag === 2) latVal = readRat(valOff) + readRat(valOff + 8) / 60 + readRat(valOff + 16) / 3600;
+                  if (tag === 4) lngVal = readRat(valOff) + readRat(valOff + 8) / 60 + readRat(valOff + 16) / 3600;
+                }
+                if (latVal && lngVal) {
+                  if (latRef === 'S') latVal = -latVal;
+                  if (lngRef === 'W') lngVal = -lngVal;
+                  return resolve({ lat: Number(latVal.toFixed(6)), lng: Number(lngVal.toFixed(6)) });
+                }
+                return resolve(null);
+              } else if ((marker & 0xFF00) !== 0xFF00) break;
+              else offset += view.getUint16(offset, false);
+            }
+          } catch (_) {}
+          resolve(null);
+        };
+        reader.readAsArrayBuffer(file.slice(0, 131072));
+      });
+    }
+
+    // ==========================================
+    // GEOLOCATION
+    // ==========================================
+    function getCurrentLocation() {
+      if (!navigator.geolocation) {
+        showToast('このブラウザは位置情報に対応していません');
+        return;
+      }
+      const btn = document.getElementById('gpsBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>取得中...`;
+      lucide.createIcons();
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          setFormCoords(lat, lng);
+          await reverseGeocode(lat, lng);
+          updateLinkCandidates();
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="map-pin" class="w-3 h-3"></i>現在地`;
+          lucide.createIcons();
+          showToast('現在地を取得しました');
+        },
+        () => {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="map-pin" class="w-3 h-3"></i>現在地`;
+          lucide.createIcons();
+          showToast('位置情報の取得に失敗しました（権限を確認してください）');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ja`);
+        const data = await res.json();
+        if (data && data.address) {
+          const a = data.address;
+          const shortAddr = [a.province || a.state, a.city || a.town || a.village, a.suburb || a.neighbourhood].filter(Boolean).join('');
+          if (shortAddr && !document.getElementById('entryAddress').value) {
+            document.getElementById('entryAddress').value = shortAddr;
+          }
+          if (data.name && !document.getElementById('entryPlace').value) {
+            document.getElementById('entryPlace').value = data.name;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function setFormCoords(lat, lng) {
+      document.getElementById('entryLat').value = lat;
+      document.getElementById('entryLng').value = lng;
+      document.getElementById('gpsCoordsText').textContent = `📍 GPS登録済 (${lat}, ${lng})`;
+      document.getElementById('gpsStatusBar').classList.remove('hidden');
+    }
+
+    function clearLocationCoords() {
+      document.getElementById('entryLat').value = '';
+      document.getElementById('entryLng').value = '';
+      document.getElementById('gpsStatusBar').classList.add('hidden');
+    }
+
+    function saveEntry(e) {
+      e.preventDefault();
+      const id = document.getElementById('entryId').value || `rec-${Date.now()}`;
+      const rawTags = document.getElementById('entryTags').value.trim();
+      const tags = rawTags ? rawTags.split(/[\s,、#]+/).filter(Boolean) : [];
+      const latVal = document.getElementById('entryLat').value;
+      const lngVal = document.getElementById('entryLng').value;
+      const dtVal = document.getElementById('entryDateTime').value;
+
+      const recordObj = {
+        id,
+        status: formStatus,
+        mainCat: formMainCat,
+        subCat: document.getElementById('entrySubCat').value,
+        title: document.getElementById('entryTitle').value.trim(),
+        dateTime: dtVal || (formStatus === 'done' ? getNowLocalInput() : ''),
+        price: document.getElementById('entryPrice').value ? Number(document.getElementById('entryPrice').value) : null,
+        place: document.getElementById('entryPlace').value.trim(),
+        address: document.getElementById('entryAddress').value.trim(),
+        lat: latVal !== '' ? Number(latVal) : null,
+        lng: lngVal !== '' ? Number(lngVal) : null,
+        primaryUrl: document.getElementById('entryPrimaryUrl').value.trim(),
+        secondaryUrl: document.getElementById('entrySecondaryUrl').value.trim(),
+        mapsUrl: document.getElementById('entryMapsUrl').value.trim(),
+        rating: formRating,
+        favorite: document.getElementById('entryFav').checked,
+        tags,
+        memo: document.getElementById('entryMemo').value.trim(),
+        photos: [...formPhotos],
+        updatedAt: new Date().toISOString()
+      };
+
+      const existingIdx = records.findIndex(r => r.id === id);
+      if (existingIdx >= 0) {
+        records[existingIdx] = recordObj;
+        showToast('記録を更新しました');
+      } else {
+        records.unshift(recordObj);
+        showToast(formStatus === 'wish' ? '「✨ほーぷ」に追加しました' : '「🎁ほうび」を保存しました');
+      }
+
+      saveLocalRecords(true);
+      closeEntryModal();
+      switchTab(currentTab);
+    }
+
+    // ==========================================
+    // DETAIL MODAL
+    // ==========================================
+    function openDetailModal(id) {
+      const r = records.find(item => item.id === id);
+      if (!r) return;
+      const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+      const isWish = r.status === 'wish';
+
+      const stBadge = document.getElementById('detailStatusBadge');
+      if (isWish) {
+        stBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/40 shrink-0';
+        stBadge.textContent = `✨ ほーぷ（${cat.wishVerb}）`;
+      } else {
+        stBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
+        stBadge.textContent = `🎁 ほうび（${cat.doneVerb}）`;
+      }
+
+      const badge = document.getElementById('detailCatBadge');
+      badge.className = `text-xs font-semibold px-2.5 py-1 rounded-full border truncate ${cat.badgeClass}`;
+      badge.textContent = `${cat.icon} ${cat.label} / ${r.subCat || ''}`;
+
+      document.getElementById('detailEditBtn').onclick = () => {
+        closeDetailModal();
+        openEntryModal(r.id);
+      };
+      document.getElementById('detailDeleteBtn').onclick = () => {
+        if (confirm('この記録を削除しますか？')) {
+          records = records.filter(item => item.id !== r.id);
+          saveLocalRecords(true);
+          closeDetailModal();
+          switchTab(currentTab);
+          showToast('記録を削除しました');
+        }
+      };
+
+      const mapSaveUrl = buildGoogleMapsPlaceSaveUrl(r);
+      const pUrl = sanitizeUrl(r.primaryUrl);
+      const sUrl = sanitizeUrl(r.secondaryUrl);
+      const gcalUrl = buildGoogleCalendarUrl(r);
+
+      document.getElementById('detailBody').innerHTML = `
+        ${isWish ? `
+          <div class="bg-pink-500/10 border border-pink-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-xs text-pink-200 font-medium">実現したらワンタップで「🎁ほうび」へ移動できます</span>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="closeDetailModal(); completeWishRecord('${r.id}', false)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+                🎁 ${cat.doneVerb}！
+              </button>
+              <button onclick="closeDetailModal(); completeWishRecord('${r.id}', true)" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+                写真・感想を足して完了
+              </button>
+            </div>
+          </div>
+        ` : ''}
+
+        ${r.photos && r.photos.length > 0 ? `
+          <div class="grid ${r.photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2">
+            ${r.photos.map(p => `<img src="${p}" class="w-full max-h-72 object-cover rounded-xl border border-slate-700" />`).join('')}
+          </div>
+        ` : ''}
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="text-lg font-bold text-white">${escapeHtml(r.title)}</h2>
+            ${r.favorite ? `<span class="text-rose-400 text-lg">♥</span>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
+            <p class="text-xs text-slate-400">${r.dateTime ? formatDateFull(r.dateTime) : (isWish ? '予定日時未定（編集から予定を入れるとカレンダー登録ボタンが出ます）' : '日時未定')}</p>
+            ${gcalUrl ? `
+              <a href="${escapeHtml(gcalUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold transition shrink-0">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-indigo-300"></i>
+                <span>Googleカレンダーに追加</span>
+                <i data-lucide="external-link" class="w-3 h-3 opacity-75"></i>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 bg-slate-800/80 p-3 rounded-xl border border-slate-700/70">
+          <span class="text-xs text-slate-400">${isWish ? '期待度:' : '満足度:'}</span>
+          <span class="text-amber-400 text-base">${'★'.repeat(r.rating || 0)}<span class="text-slate-600">${'★'.repeat(5 - (r.rating || 0))}</span></span>
+          ${r.price ? `<span class="text-sm font-bold text-white">${isWish ? '予算目安 ' : ''}¥${Number(r.price).toLocaleString()}</span>` : ''}
+        </div>
+
+        ${(pUrl || sUrl) ? `
+          <div class="grid ${pUrl && sUrl ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+            ${pUrl ? `
+              <a href="${escapeHtml(pUrl)}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="${cat.primaryBtnIcon}" class="w-4 h-4"></i>
+                <span>${cat.primaryBtnText}</span>
+                <i data-lucide="external-link" class="w-3 h-3 opacity-75"></i>
+              </a>
+            ` : ''}
+            ${sUrl ? `
+              <a href="${escapeHtml(sUrl)}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="${cat.secondaryBtnIcon}" class="w-4 h-4"></i>
+                <span>${cat.secondaryBtnText}</span>
+                <i data-lucide="external-link" class="w-3 h-3 opacity-75"></i>
+              </a>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        ${(r.place || r.address || r.lat != null || mapSaveUrl) ? `
+          <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/70 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              ${r.place ? `<p class="text-sm font-semibold text-slate-200 truncate">${escapeHtml(r.place)}</p>` : ''}
+              ${r.address ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(r.address)}</p>` : ''}
+              ${r.lat != null ? `<p class="text-[11px] text-emerald-400 mt-0.5">GPS: ${r.lat}, ${r.lng}</p>` : ''}
+            </div>
+            ${mapSaveUrl ? `
+              <a href="${escapeHtml(mapSaveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold shrink-0 flex items-center gap-1">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5 text-emerald-400"></i>Googleマップで保存
+              </a>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        ${r.memo ? `
+          <div class="bg-slate-800/40 p-3.5 rounded-xl border border-slate-800 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(r.memo)}</div>
+        ` : ''}
+
+        ${r.tags && r.tags.length > 0 ? `
+          <div class="flex flex-wrap gap-1.5">
+            ${r.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-300">#${escapeHtml(t)}</span>`).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // CALENDAR VIEW
+    // ==========================================
+    function changeCalMonth(delta) {
+      calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1);
+      selectedCalDay = null;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = calDate.getFullYear();
+      const month = calDate.getMonth();
+      document.getElementById('calMonthTitle').textContent = `${year}年 ${month + 1}月`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const byDay = {};
+      records.forEach(r => {
+        if (!r.dateTime) return;
+        const d = new Date(r.dateTime);
+        if (d.getFullYear() === year && d.getMonth() === month) {
+          const day = d.getDate();
+          if (!byDay[day]) byDay[day] = [];
+          byDay[day].push(r);
+        }
+      });
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div class="aspect-square"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const items = byDay[d] || [];
+        const isSelected = selectedCalDay === d;
+        const thumb = items.find(i => i.photos && i.photos.length > 0)?.photos[0];
+        html += `
+          <button onclick="selectCalDay(${d})" class="aspect-square rounded-xl border p-1 flex flex-col justify-between items-center relative overflow-hidden transition ${
+            isSelected ? 'border-amber-400 bg-amber-500/20' : 'border-slate-700/70 bg-slate-900/60 hover:border-slate-600'
+          }">
+            ${thumb ? `<img src="${thumb}" class="absolute inset-0 w-full h-full object-cover opacity-40" />` : ''}
+            <span class="relative z-10 text-[11px] font-bold ${items.length ? 'text-white' : 'text-slate-400'}">${d}</span>
+            <div class="relative z-10 flex gap-0.5">
+              ${items.slice(0, 3).map(it => {
+                const c = it.status === 'wish' ? 'bg-pink-400' : it.mainCat === 'facility' ? 'bg-sky-400' : it.mainCat === 'purchase' ? 'bg-emerald-400' : 'bg-amber-400';
+                return `<span class="w-1.5 h-1.5 rounded-full ${c}"></span>`;
+              }).join('')}
+            </div>
+          </button>`;
+      }
+      document.getElementById('calGrid').innerHTML = html;
+
+      const targetItems = selectedCalDay
+        ? (byDay[selectedCalDay] || [])
+        : Object.values(byDay).flat().sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+      const detailBox = document.getElementById('calDayDetails');
+      if (targetItems.length === 0) {
+        detailBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">この期間の日時指定記録はありません</p>`;
+      } else {
+        detailBox.innerHTML = `
+          <p class="text-xs font-semibold text-slate-400 px-1">${selectedCalDay ? `${month + 1}月${selectedCalDay}日の記録 (${targetItems.length}件)` : `${month + 1}月の記録 (${targetItems.length}件)`}</p>
+          ${targetItems.map(r => {
+            const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+            const isWish = r.status === 'wish';
+            return `
+              <div onclick="openDetailModal('${r.id}')" class="bg-slate-800/90 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80'} rounded-xl p-2.5 flex items-center gap-3 cursor-pointer hover:border-slate-600">
+                <div class="w-12 h-12 rounded-lg bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center">
+                  ${r.photos && r.photos[0] ? `<img src="${r.photos[0]}" class="w-full h-full object-cover" />` : `<span>${cat.icon}</span>`}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    ${isWish ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-pink-500/20 text-pink-300 font-bold">✨ ${cat.wishVerb}</span>` : ''}
+                    <p class="text-xs font-bold text-white truncate">${escapeHtml(r.title)}</p>
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate">${formatDateShort(r.dateTime)} ${r.place ? `・${escapeHtml(r.place)}` : ''}</p>
+                </div>
+                ${r.price ? `<span class="text-xs font-semibold text-slate-300 shrink-0">¥${Number(r.price).toLocaleString()}</span>` : ''}
+              </div>`;
+          }).join('')}`;
+      }
+    }
+
+    function selectCalDay(day) {
+      selectedCalDay = selectedCalDay === day ? null : day;
+      renderCalendar();
+    }
+
+    // ==========================================
+    // MAP VIEW
+    // ==========================================
+    function renderMap() {
+      if (!leafletMap) {
+        leafletMap = L.map('mapContainer').setView([35.653, 139.902], 11);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }).addTo(leafletMap);
+        mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+      }
+
+      setTimeout(() => leafletMap.invalidateSize(), 150);
+      mapMarkersLayer.clearLayers();
+
+      const geoRecords = records.filter(r => r.lat != null && r.lng != null);
+      geoRecords.forEach(r => {
+        const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+        const isWish = r.status === 'wish';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="${isWish ? 'custom-pin-wish' : 'custom-pin'}" style="width:32px;height:32px;background:${cat.pinColor};">${cat.icon}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const popupHtml = `
+          <div class="w-48 space-y-1.5">
+            ${r.photos && r.photos[0] ? `<img src="${r.photos[0]}" class="w-full h-24 object-cover rounded-lg" />` : ''}
+            <div class="text-[10px] font-bold ${isWish ? 'text-pink-400' : 'text-amber-400'}">${isWish ? `✨ ほーぷ（${cat.wishVerb}）` : `🎁 ほうび（${cat.doneVerb}）`}</div>
+            <div class="font-bold text-xs">${escapeHtml(r.title)}</div>
+            <div class="text-[11px] text-amber-400">${'★'.repeat(r.rating || 0)}</div>
+            <div class="text-[11px] text-slate-300">${escapeHtml(r.place || '')}</div>
+            <button onclick="openDetailModal('${r.id}')" class="w-full mt-1 py-1 rounded bg-amber-500 text-slate-950 font-bold text-[11px]">詳細を見る</button>
+          </div>`;
+
+        L.marker([r.lat, r.lng], { icon }).bindPopup(popupHtml).addTo(mapMarkersLayer);
+      });
+
+      if (geoRecords.length > 0) fitMapBounds();
+
+      const listBox = document.getElementById('mapSpotList');
+      listBox.innerHTML = geoRecords.length === 0
+        ? `<p class="text-xs text-slate-400 col-span-2 text-center py-3">位置情報（GPS）付きの記録はまだありません</p>`
+        : geoRecords.map(r => {
+          const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+          const isWish = r.status === 'wish';
+          return `
+            <button onclick="focusMapSpot(${r.lat}, ${r.lng})" class="bg-slate-800/90 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80'} hover:border-amber-500/50 rounded-xl p-2.5 flex items-center gap-2.5 text-left transition">
+              <span class="text-lg">${cat.icon}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  ${isWish ? `<span class="text-[10px] text-pink-300 font-bold">✨</span>` : ''}
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(r.title)}</p>
+                </div>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(r.place || r.address || `${r.lat}, ${r.lng}`)}</p>
+              </div>
+            </button>`;
+        }).join('');
+    }
+
+    function fitMapBounds() {
+      const geoRecords = records.filter(r => r.lat != null && r.lng != null);
+      if (!leafletMap || geoRecords.length === 0) return;
+      const bounds = L.latLngBounds(geoRecords.map(r => [r.lat, r.lng]));
+      leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    }
+
+    function centerMapToUser() {
+      if (!navigator.geolocation || !leafletMap) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        leafletMap.setView([pos.coords.latitude, pos.coords.longitude], 14);
+      });
+    }
+
+    function focusMapSpot(lat, lng) {
+      if (!leafletMap) return;
+      leafletMap.setView([lat, lng], 16);
+    }
+
+    // ==========================================
+    // STATS VIEW
+    // ==========================================
+    function renderStats() {
+      const doneRecords = records.filter(r => (r.status || 'done') === 'done');
+      const wishRecords = records.filter(r => r.status === 'wish');
+
+      const totalDoneSpend = doneRecords.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+      const totalWishBudget = wishRecords.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+
+      document.getElementById('statsSummaryCards').innerHTML = `
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3.5">
+          <p class="text-[11px] text-amber-300">🎁 ほうび件数</p>
+          <p class="text-xl font-bold text-white mt-1">${doneRecords.length}<span class="text-xs font-normal text-slate-400 ml-1">件</span></p>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3.5">
+          <p class="text-[11px] text-amber-300">💰 ほうび累計支出</p>
+          <p class="text-xl font-bold text-amber-400 mt-1">¥${totalDoneSpend.toLocaleString()}</p>
+        </div>
+        <div class="bg-slate-800/90 border border-pink-500/30 rounded-2xl p-3.5">
+          <p class="text-[11px] text-pink-300">✨ ほーぷ件数</p>
+          <p class="text-xl font-bold text-pink-400 mt-1">${wishRecords.length}<span class="text-xs font-normal text-slate-400 ml-1">件</span></p>
+        </div>
+        <div class="bg-slate-800/90 border border-pink-500/30 rounded-2xl p-3.5">
+          <p class="text-[11px] text-pink-300">📝 ほーぷ予算見込み</p>
+          <p class="text-xl font-bold text-white mt-1">¥${totalWishBudget.toLocaleString()}</p>
+        </div>
+      `;
+
+      document.getElementById('statsCategoryBreakdown').innerHTML = Object.entries(MAIN_CATEGORIES).map(([key, cfg]) => {
+        const sub = doneRecords.filter(r => (r.mainCat || 'meal') === key);
+        const spend = sub.reduce((s, r) => s + (Number(r.price) || 0), 0);
+        const pct = doneRecords.length ? Math.round((sub.length / doneRecords.length) * 100) : 0;
+        const barColor = key === 'meal' ? 'bg-amber-500' : key === 'facility' ? 'bg-sky-500' : 'bg-emerald-500';
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">${cfg.icon} ${cfg.label} (${sub.length}件 / ${pct}%)</span>
+              <span class="font-bold text-slate-300">¥${spend.toLocaleString()}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+              <div class="h-full ${barColor}" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const placeCounts = {};
+      doneRecords.forEach(r => {
+        if (r.place) placeCounts[r.place] = (placeCounts[r.place] || 0) + 1;
+      });
+      const topPlaces = Object.entries(placeCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById('statsTopPlaces').innerHTML = topPlaces.length === 0
+        ? `<p class="text-xs text-slate-400">まだ実績の場所データがありません</p>`
+        : topPlaces.map(([name, cnt], idx) => `
+          <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-700/60 last:border-0">
+            <span class="text-slate-200 truncate"><span class="text-amber-400 font-bold mr-2">${idx + 1}.</span>${escapeHtml(name)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0">${cnt}回</span>
+          </div>`).join('');
+    }
+
+    // ==========================================
+    // GOOGLE DRIVE AUTO SYNC & BACKUP
+    // ==========================================
+    function openDriveModal() {
+      document.getElementById('driveModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDriveModal() {
+      document.getElementById('driveModal').classList.add('hidden');
+    }
+
+    function updateSyncBadge(state, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatusText');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        state === 'synced' ? 'bg-emerald-400' :
+        state === 'syncing' ? 'bg-amber-400 animate-ping' :
+        state === 'pending' ? 'bg-amber-400' : 'bg-slate-500'
+      );
+    }
+
+    function connectGoogleDrive() {
+      const clientId = document.getElementById('googleClientIdInput').value.trim();
+      if (!clientId) {
+        showToast('Google OAuth クライアント ID を入力してください');
+        return;
+      }
+      localStorage.setItem(CLIENT_ID_KEY, clientId);
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google認証スクリプトの読み込み中です。数秒後に再度お試しください');
+        return;
+      }
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: DRIVE_SCOPE,
+        callback: async (resp) => {
+          if (resp.error) {
+            showToast('Googleサインインに失敗しました');
+            return;
+          }
+          accessToken = resp.access_token;
+          document.getElementById('driveModalStatus').textContent = 'Google Drive 接続済（自動同期ON）';
+          document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-emerald-400';
+          document.getElementById('disconnectDriveBtn').classList.remove('hidden');
+          document.getElementById('driveManualActions').classList.remove('hidden');
+          updateSyncBadge('syncing', '初回同期中...');
+
+          await pullFromDrive(false);
+          if (pendingSync) await syncToDrive(false);
+          showToast('Google Drive と接続しました');
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    }
+
+    function disconnectGoogleDrive() {
+      accessToken = null;
+      driveFileId = null;
+      document.getElementById('driveModalStatus').textContent = '未接続（ローカル保存中）';
+      document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-amber-400';
+      document.getElementById('disconnectDriveBtn').classList.add('hidden');
+      document.getElementById('driveManualActions').classList.add('hidden');
+      updateSyncBadge('local', '同期・マップ連携');
+      showToast('Google Drive との接続を解除しました');
+    }
+
+    async function findDriveBackupFile() {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!res.ok) throw new Error('Drive search failed');
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0] : null;
+    }
+
+    async function pullFromDrive(manual = false) {
+      if (!accessToken || syncInProgress) return;
+      syncInProgress = true;
+      updateSyncBadge('syncing', '読込確認中...');
+      try {
+        const file = await findDriveBackupFile();
+        if (!file) {
+          syncInProgress = false;
+          await syncToDrive(false);
+          return;
+        }
+        driveFileId = file.id;
+        if (!manual && lastKnownDriveModified === file.modifiedTime) {
+          updateSyncBadge('synced', 'Drive同期済');
+          syncInProgress = false;
+          return;
+        }
+
+        const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (dlRes.ok) {
+          const remoteRecords = await dlRes.json();
+          if (Array.isArray(remoteRecords)) {
+            records = remoteRecords.map(normalizeRecord);
+            saveLocalRecords(false);
+            lastKnownDriveModified = file.modifiedTime;
+            switchTab(currentTab);
+            document.getElementById('driveLastSyncInfo').textContent = `最終同期: ${new Date().toLocaleTimeString('ja-JP')}`;
+            if (manual) showToast('Google Drive から最新データを読み込みました');
+          }
+        }
+        updateSyncBadge('synced', 'Drive同期済');
+      } catch (err) {
+        console.error(err);
+        updateSyncBadge('pending', '同期エラー');
+      } finally {
+        syncInProgress = false;
+      }
+    }
+
+    async function syncToDrive(manual = false) {
+      if (!accessToken) return;
+      if (!navigator.onLine) {
+        pendingSync = true;
+        updateSyncBadge('pending', 'オフライン保留');
+        return;
+      }
+      if (syncInProgress) {
+        pendingSync = true;
+        return;
+      }
+
+      syncInProgress = true;
+      pendingSync = false;
+      updateSyncBadge('syncing', 'Drive保存中...');
+
+      try {
+        if (!driveFileId) {
+          const existing = await findDriveBackupFile();
+          if (existing) driveFileId = existing.id;
+        }
+
+        const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+        const boundary = '-------hope_and_houbi_boundary_314159';
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+          JSON.stringify(metadata) +
+          `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+          JSON.stringify(records) +
+          `\r\n--${boundary}--`;
+
+        const url = driveFileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart&fields=id,modifiedTime`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`;
+
+        const res = await fetch(url, {
+          method: driveFileId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+
+        if (!res.ok) throw new Error('Upload failed');
+        const saved = await res.json();
+        driveFileId = saved.id;
+        lastKnownDriveModified = saved.modifiedTime;
+        document.getElementById('driveLastSyncInfo').textContent = `最終同期: ${new Date().toLocaleTimeString('ja-JP')}`;
+        updateSyncBadge('synced', 'Drive保存完了');
+        if (manual) showToast('Google Drive へ保存しました');
+      } catch (err) {
+        console.error(err);
+        pendingSync = true;
+        updateSyncBadge('pending', '未同期(再試行待)');
+      } finally {
+        syncInProgress = false;
+      }
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hope_and_houbi_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          records = imported.map(normalizeRecord);
+          saveLocalRecords(true);
+          switchTab(currentTab);
+          closeDriveModal();
+          showToast(`${records.length}件のデータを復元しました`);
+        } catch (_) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // HELPERS
+    // ==========================================
+    function getNowLocalInput() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      return now.toISOString().slice(0, 16);
+    }
+
+    function formatDateShort(dtStr) {
+      if (!dtStr) return '';
+      const d = new Date(dtStr);
+      if (isNaN(d)) return dtStr;
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatDateFull(dtStr) {
+      if (!dtStr) return '';
+      const d = new Date(dtStr);
+      if (isNaN(d)) return dtStr;
+      const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${w}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+  </script>
+</body>
+</html>
