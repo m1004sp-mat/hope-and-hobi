@@ -105,7 +105,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <button onclick="openDriveModal()" id="syncBadgeBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300 transition">
           <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="syncStatusText" class="max-w-[96px] sm:max-w-[140px] truncate">同期・マップ連携</span>
+          <span id="syncStatusText" class="max-w-[104px] sm:max-w-[150px] truncate">同期・マップ連携</span>
         </button>
         <button onclick="openEntryModal()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">
           <i data-lucide="plus" class="w-4 h-4"></i>記録する
@@ -560,17 +560,17 @@
             <span class="text-xs text-slate-400">Google Drive 同期状態</span>
             <span id="driveModalStatus" class="text-xs font-semibold text-amber-400">未接続（ローカル保存中）</span>
           </div>
-          <p id="driveLastSyncInfo" class="text-[11px] text-slate-400">最終同期: なし</p>
+          <p id="driveLastSyncInfo" class="text-[11px] text-slate-400">最終同期: なし（起動時に最新データを自動取得します）</p>
         </div>
 
         <div class="space-y-2">
           <label class="block text-xs font-semibold text-slate-300">Google OAuth クライアント ID</label>
           <input type="text" id="googleClientIdInput" placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500" />
           <p class="text-[11px] text-slate-400 leading-relaxed">
-            サインインすると、記録の追加・編集・削除時に自動で <code class="text-amber-300">hope_and_houbi_backup.json</code> へ即時保存し、複数端末間で自動同期します。
+            サインインするとトークンが保存され、次回起動時に自動で <code class="text-amber-300">hope_and_houbi_backup.json</code> から最新情報を取得し、更新時も自動保存します。
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="connectGoogleDrive()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+            <button onclick="connectGoogleDrive(false)" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
               Googleでサインインして同期開始
             </button>
             <button onclick="disconnectGoogleDrive()" id="disconnectDriveBtn" class="hidden py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
@@ -619,6 +619,7 @@
     const LEGACY_STORAGE_KEY = 'matakucchatta_records_v1';
     const CLIENT_ID_KEY = 'hope_and_houbi_google_client_id';
     const LEGACY_CLIENT_ID_KEY = 'matakucchatta_google_client_id';
+    const DRIVE_TOKEN_KEY = 'hope_and_houbi_drive_token_v1';
     const SHARED_MAPS_LIST_KEY = 'hope_and_houbi_shared_maps_list_url';
     const DRIVE_FILE_NAME = 'hope_and_houbi_backup.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -700,15 +701,15 @@
 
     let records = [];
     let currentTab = 'log';
-    let mainCatFilter = 'all'; // 'meal' | 'facility' | 'purchase' | 'all'
-    let statusFilter = 'all';  // 'all' | 'wish' | 'done'
-    let displayMode = 'timeline'; // 'timeline' | 'grid'
+    let mainCatFilter = 'all';
+    let statusFilter = 'all';
+    let displayMode = 'timeline';
     let favOnly = false;
     let calDate = new Date();
     let selectedCalDay = null;
 
     // Form temporary state
-    let formStatus = 'wish'; // 'wish' (ほーぷ) | 'done' (ほうび)
+    let formStatus = 'wish';
     let formMainCat = 'meal';
     let formPhotos = [];
     let formRating = 4;
@@ -726,7 +727,7 @@
     let syncInProgress = false;
 
     // ==========================================
-    // INITIALIZATION
+    // INITIALIZATION & STARTUP AUTO-FETCH
     // ==========================================
     document.addEventListener('DOMContentLoaded', () => {
       loadLocalRecords();
@@ -740,6 +741,9 @@
       switchTab('log');
       lucide.createIcons();
 
+      // 起動時にDriveから最新情報を自動取得
+      autoInitDriveOnStartup(savedClientId);
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && accessToken) {
           if (pendingSync) syncToDrive(false);
@@ -751,6 +755,101 @@
         if (accessToken && pendingSync) syncToDrive(false);
       });
     });
+
+    function loadSavedTokenInfo() {
+      try {
+        const raw = localStorage.getItem(DRIVE_TOKEN_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveTokenInfo(token, expiresInSec = 3600) {
+      const expiresAt = Date.now() + Math.max(60, Number(expiresInSec || 3600) - 60) * 1000;
+      localStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({ token, expiresAt }));
+    }
+
+    function clearSavedTokenInfo() {
+      localStorage.removeItem(DRIVE_TOKEN_KEY);
+    }
+
+    function setDriveConnectedUi(connected) {
+      const statusEl = document.getElementById('driveModalStatus');
+      const discBtn = document.getElementById('disconnectDriveBtn');
+      const manualBox = document.getElementById('driveManualActions');
+      if (connected) {
+        statusEl.textContent = 'Google Drive 接続済（起動時＆自動同期ON）';
+        statusEl.className = 'text-xs font-semibold text-emerald-400';
+        discBtn.classList.remove('hidden');
+        manualBox.classList.remove('hidden');
+      } else {
+        discBtn.classList.add('hidden');
+        manualBox.classList.add('hidden');
+      }
+    }
+
+    function waitForGisReady(timeoutMs = 5000) {
+      return new Promise((resolve) => {
+        if (window.google && google.accounts && google.accounts.oauth2) return resolve(true);
+        const start = Date.now();
+        const timer = setInterval(() => {
+          if (window.google && google.accounts && google.accounts.oauth2) {
+            clearInterval(timer);
+            resolve(true);
+          } else if (Date.now() - start >= timeoutMs) {
+            clearInterval(timer);
+            resolve(false);
+          }
+        }, 150);
+      });
+    }
+
+    async function autoInitDriveOnStartup(clientId) {
+      if (!clientId) return;
+      const saved = loadSavedTokenInfo();
+      if (saved && saved.token && saved.expiresAt > Date.now()) {
+        accessToken = saved.token;
+        setDriveConnectedUi(true);
+        await pullFromDrive(false);
+        if (pendingSync) await syncToDrive(false);
+        return;
+      }
+
+      // トークン期限切れまたは未保存時はサイレント取得を試行
+      updateSyncBadge('syncing', 'Drive確認中...');
+      const ready = await waitForGisReady(5000);
+      if (!ready) {
+        updateSyncBadge('pending', 'Drive要再接続');
+        document.getElementById('driveModalStatus').textContent = '再接続が必要（トークン期限切れ）';
+        document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-amber-400';
+        return;
+      }
+
+      try {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: DRIVE_SCOPE,
+          callback: async (resp) => {
+            if (resp && resp.access_token) {
+              accessToken = resp.access_token;
+              saveTokenInfo(resp.access_token, resp.expires_in);
+              setDriveConnectedUi(true);
+              await pullFromDrive(false);
+              if (pendingSync) await syncToDrive(false);
+            } else {
+              updateSyncBadge('pending', 'Drive要再接続');
+              document.getElementById('driveModalStatus').textContent = '再接続が必要（タップで自動取得再開）';
+              document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-amber-400';
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: 'none' });
+      } catch (_) {
+        updateSyncBadge('pending', 'Drive要再接続');
+      }
+    }
 
     function normalizeRecord(r) {
       if (!r.mainCat) r.mainCat = 'meal';
@@ -2287,16 +2386,16 @@
       );
     }
 
-    function connectGoogleDrive() {
+    function connectGoogleDrive(silent = false) {
       const clientId = document.getElementById('googleClientIdInput').value.trim();
       if (!clientId) {
-        showToast('Google OAuth クライアント ID を入力してください');
+        if (!silent) showToast('Google OAuth クライアント ID を入力してください');
         return;
       }
       localStorage.setItem(CLIENT_ID_KEY, clientId);
 
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        showToast('Google認証スクリプトの読み込み中です。数秒後に再度お試しください');
+        if (!silent) showToast('Google認証スクリプトの読み込み中です。数秒後に再度お試しください');
         return;
       }
 
@@ -2305,31 +2404,29 @@
         scope: DRIVE_SCOPE,
         callback: async (resp) => {
           if (resp.error) {
-            showToast('Googleサインインに失敗しました');
+            if (!silent) showToast('Googleサインインに失敗しました');
             return;
           }
           accessToken = resp.access_token;
-          document.getElementById('driveModalStatus').textContent = 'Google Drive 接続済（自動同期ON）';
-          document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-emerald-400';
-          document.getElementById('disconnectDriveBtn').classList.remove('hidden');
-          document.getElementById('driveManualActions').classList.remove('hidden');
-          updateSyncBadge('syncing', '初回同期中...');
+          saveTokenInfo(resp.access_token, resp.expires_in);
+          setDriveConnectedUi(true);
+          updateSyncBadge('syncing', '最新データ取得中...');
 
           await pullFromDrive(false);
           if (pendingSync) await syncToDrive(false);
-          showToast('Google Drive と接続しました');
+          if (!silent) showToast('Google Drive と接続し、最新データを取得しました');
         }
       });
-      tokenClient.requestAccessToken({ prompt: '' });
+      tokenClient.requestAccessToken({ prompt: silent ? 'none' : '' });
     }
 
     function disconnectGoogleDrive() {
       accessToken = null;
       driveFileId = null;
+      clearSavedTokenInfo();
+      setDriveConnectedUi(false);
       document.getElementById('driveModalStatus').textContent = '未接続（ローカル保存中）';
       document.getElementById('driveModalStatus').className = 'text-xs font-semibold text-amber-400';
-      document.getElementById('disconnectDriveBtn').classList.add('hidden');
-      document.getElementById('driveManualActions').classList.add('hidden');
       updateSyncBadge('local', '同期・マップ連携');
       showToast('Google Drive との接続を解除しました');
     }
@@ -2339,6 +2436,13 @@
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       });
+      if (res.status === 401) {
+        accessToken = null;
+        clearSavedTokenInfo();
+        setDriveConnectedUi(false);
+        updateSyncBadge('pending', 'Drive要再接続');
+        throw new Error('Token expired');
+      }
       if (!res.ok) throw new Error('Drive search failed');
       const data = await res.json();
       return data.files && data.files.length > 0 ? data.files[0] : null;
@@ -2347,7 +2451,7 @@
     async function pullFromDrive(manual = false) {
       if (!accessToken || syncInProgress) return;
       syncInProgress = true;
-      updateSyncBadge('syncing', '読込確認中...');
+      updateSyncBadge('syncing', 'Drive読込中...');
       try {
         const file = await findDriveBackupFile();
         if (!file) {
@@ -2357,7 +2461,7 @@
         }
         driveFileId = file.id;
         if (!manual && lastKnownDriveModified === file.modifiedTime) {
-          updateSyncBadge('synced', 'Drive同期済');
+          updateSyncBadge('synced', 'Drive最新済');
           syncInProgress = false;
           return;
         }
@@ -2379,7 +2483,7 @@
         updateSyncBadge('synced', 'Drive同期済');
       } catch (err) {
         console.error(err);
-        updateSyncBadge('pending', '同期エラー');
+        if (accessToken) updateSyncBadge('pending', '同期エラー');
       } finally {
         syncInProgress = false;
       }
@@ -2429,6 +2533,13 @@
           body
         });
 
+        if (res.status === 401) {
+          accessToken = null;
+          clearSavedTokenInfo();
+          setDriveConnectedUi(false);
+          updateSyncBadge('pending', 'Drive要再接続');
+          throw new Error('Token expired');
+        }
         if (!res.ok) throw new Error('Upload failed');
         const saved = await res.json();
         driveFileId = saved.id;
@@ -2439,7 +2550,7 @@
       } catch (err) {
         console.error(err);
         pendingSync = true;
-        updateSyncBadge('pending', '未同期(再試行待)');
+        if (accessToken) updateSyncBadge('pending', '未同期(再試行待)');
       } finally {
         syncInProgress = false;
       }
