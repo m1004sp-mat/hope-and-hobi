@@ -167,21 +167,26 @@
         </button>
       </div>
 
-      <!-- Search & Rating Bar -->
-      <div class="flex gap-2">
-        <div class="relative flex-1">
+      <!-- Search, Region & Rating Bar -->
+      <div class="flex flex-wrap sm:flex-nowrap gap-2">
+        <div class="relative flex-1 min-w-[200px]">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="searchInput" oninput="renderLogs()" placeholder="タイトル、お店・施設名、タグ、メモで検索..." class="w-full pl-9 pr-8 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500" />
+          <input type="text" id="searchInput" oninput="renderLogs()" placeholder="店名、メニュー、住所・エリア、タグで検索..." class="w-full pl-9 pr-8 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500" />
           <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-        <select id="ratingFilter" onchange="renderLogs()" class="px-3 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500 shrink-0">
-          <option value="0">評価/期待度: 全て</option>
-          <option value="5">★★★★★ (5)</option>
-          <option value="4">★★★★☆ (4以上)</option>
-          <option value="3">★★★☆☆ (3以上)</option>
-        </select>
+        <div class="flex gap-2 w-full sm:w-auto">
+          <select id="regionFilter" onchange="renderLogs()" class="flex-1 sm:flex-initial px-3 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500">
+            <option value="">地域・県: 全て</option>
+          </select>
+          <select id="ratingFilter" onchange="renderLogs()" class="flex-1 sm:flex-initial px-3 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500 shrink-0">
+            <option value="0">評価/期待度: 全て</option>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4以上)</option>
+            <option value="3">★★★☆☆ (3以上)</option>
+          </select>
+        </div>
       </div>
 
       <!-- Records Container -->
@@ -384,7 +389,7 @@
             </div>
           </div>
           <input type="text" id="entryPlace" oninput="updateLinkCandidates()" placeholder="例: 麺屋 〇〇 本店" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500" />
-          <input type="text" id="entryAddress" oninput="updateLinkCandidates()" placeholder="住所・エリア（自動入力または手入力）" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500" />
+          <input type="text" id="entryAddress" oninput="updateLinkCandidates()" placeholder="住所・都道府県・エリア（例: 千葉県浦安市...）" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-amber-500" />
           <div id="gpsStatusBar" class="hidden flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-2.5 py-1.5 rounded-lg">
             <span id="gpsCoordsText" class="truncate"></span>
             <button type="button" onclick="clearLocationCoords()" class="text-emerald-200 hover:text-white underline ml-2 shrink-0">ピン解除</button>
@@ -624,6 +629,16 @@
     const DRIVE_FILE_NAME = 'hope_and_houbi_backup.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
+    const PREFECTURES = [
+      '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県',
+      '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県',
+      '新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県',
+      '静岡県', '愛知県', '三重県', '滋賀県', '京都府', '大阪府', '兵庫県',
+      '奈良県', '和歌山県', '鳥取県', '島根県', '岡山県', '広島県', '山口県',
+      '徳島県', '香川県', '愛媛県', '高知県', '福岡県', '佐賀県', '長崎県',
+      '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'
+    ];
+
     const MAIN_CATEGORIES = {
       meal: {
         label: '食事',
@@ -735,6 +750,7 @@
       document.getElementById('googleClientIdInput').value = savedClientId;
       document.getElementById('sharedMapsListUrlInput').value = localStorage.getItem(SHARED_MAPS_LIST_KEY) || '';
 
+      updateRegionOptions();
       setMainCatFilter('all');
       setStatusFilter('all');
       setDisplayMode('timeline');
@@ -755,6 +771,34 @@
         if (accessToken && pendingSync) syncToDrive(false);
       });
     });
+
+    function extractPrefecture(record) {
+      const target = `${record.address || ''} ${record.place || ''}`;
+      for (const pref of PREFECTURES) {
+        if (target.includes(pref)) return pref;
+      }
+      return '';
+    }
+
+    function updateRegionOptions() {
+      const select = document.getElementById('regionFilter');
+      if (!select) return;
+      const currentVal = select.value;
+      const countMap = new Map();
+
+      records.forEach(r => {
+        const pref = extractPrefecture(r);
+        if (pref) countMap.set(pref, (countMap.get(pref) || 0) + 1);
+      });
+
+      const orderedPrefs = PREFECTURES.filter(p => countMap.has(p));
+      select.innerHTML = `<option value="">地域・県: 全て</option>` +
+        orderedPrefs.map(p => `<option value="${p}" ${p === currentVal ? 'selected' : ''}>${p} (${countMap.get(p)})</option>`).join('');
+
+      if (currentVal && !countMap.has(currentVal)) {
+        select.value = '';
+      }
+    }
 
     function loadSavedTokenInfo() {
       try {
@@ -882,6 +926,7 @@
         console.error('LocalStorage quota error:', err);
         showToast('ブラウザ保存容量の上限に近づいています。JSON書き出しやDrive同期を推奨します');
       }
+      updateRegionOptions();
       updateStatusCounts();
       if (triggerAutoSync) {
         if (accessToken) {
@@ -1272,6 +1317,7 @@
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
       const minRating = Number(document.getElementById('ratingFilter').value || 0);
+      const regionVal = document.getElementById('regionFilter').value;
 
       return records
         .filter(r => {
@@ -1280,6 +1326,10 @@
           if (mainCatFilter !== 'all' && (r.mainCat || 'meal') !== mainCatFilter) return false;
           if (favOnly && !r.favorite) return false;
           if (minRating > 0 && (r.rating || 0) < minRating) return false;
+          if (regionVal) {
+            const addrAndPlace = `${r.address || ''} ${r.place || ''}`;
+            if (!addrAndPlace.includes(regionVal)) return false;
+          }
           if (q) {
             const hay = [
               r.title, r.subCat, r.place, r.address, r.memo,
@@ -1398,6 +1448,10 @@
           const isWish = r.status === 'wish';
           const hasPhoto = r.photos && r.photos.length > 0;
           const hasLinks = sanitizeUrl(r.primaryUrl) || sanitizeUrl(r.secondaryUrl) || sanitizeUrl(r.mapsUrl);
+          const isSpotCat = (r.mainCat || 'meal') === 'meal' || (r.mainCat || 'meal') === 'facility';
+          const gridHeading = (isSpotCat && r.place && r.place !== r.title)
+            ? `${r.place} ｜ ${r.title}`
+            : r.title;
           return `
             <div onclick="openDetailModal('${r.id}')" class="group bg-slate-800/90 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80'} rounded-xl overflow-hidden cursor-pointer hover:border-amber-500/50 transition flex flex-col">
               <div class="aspect-square bg-slate-900 relative overflow-hidden">
@@ -1416,8 +1470,8 @@
               </div>
               <div class="p-2.5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 class="font-bold text-xs text-white line-clamp-1">${escapeHtml(r.title)}</h3>
-                  <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(r.place || (r.dateTime ? formatDateShort(r.dateTime) : '日時未定'))}</p>
+                  <h3 class="font-bold text-xs text-white line-clamp-1">${escapeHtml(gridHeading)}</h3>
+                  <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(r.address || (!isSpotCat ? r.place : '') || (r.dateTime ? formatDateShort(r.dateTime) : '日時未定'))}</p>
                 </div>
                 <div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-slate-700/60">
                   <span class="text-[11px] text-amber-400">${'★'.repeat(r.rating || 0)}</span>
@@ -1436,12 +1490,17 @@
       // TIMELINE MODE: Mobile = Compact Left Thumbnail + Right Details
       container.className = 'space-y-2.5';
       container.innerHTML = list.map(r => {
-        const cat = MAIN_CATEGORIES[r.mainCat || 'meal'];
+        const mCat = r.mainCat || 'meal';
+        const cat = MAIN_CATEGORIES[mCat];
         const isWish = r.status === 'wish';
         const hasPhoto = r.photos && r.photos.length > 0;
         const pUrl = sanitizeUrl(r.primaryUrl);
         const sUrl = sanitizeUrl(r.secondaryUrl);
         const mSaveUrl = buildGoogleMapsPlaceSaveUrl(r);
+        const isSpotCat = mCat === 'meal' || mCat === 'facility';
+        const showPlaceInHeading = isSpotCat && r.place && r.place !== r.title;
+        const showPlaceInSubRow = !isSpotCat && r.place;
+
         return `
           <article onclick="openDetailModal('${r.id}')" class="bg-slate-800/90 hover:bg-slate-800 border ${isWish ? 'border-pink-500/40 border-dashed' : 'border-slate-700/80 hover:border-slate-600'} rounded-2xl p-3 sm:p-4 cursor-pointer transition flex flex-row gap-3 sm:gap-4 items-start">
             ${hasPhoto ? `
@@ -1472,20 +1531,23 @@
                 </div>
               </div>
 
-              <!-- Title -->
+              <!-- Title (For meal & facility: Place name on the left at same font size as menu/title) -->
               <h3 class="font-bold text-sm sm:text-base text-white leading-snug line-clamp-1 sm:line-clamp-2">
-                ${escapeHtml(r.title)}
+                ${showPlaceInHeading
+                  ? `<span class="text-amber-200">${escapeHtml(r.place)}</span><span class="text-slate-500 font-normal mx-1.5">｜</span><span>${escapeHtml(r.title)}</span>`
+                  : escapeHtml(r.title)
+                }
               </h3>
 
-              <!-- Rating & Price & Place & Address -->
+              <!-- Rating & Price & Location / Address -->
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span class="text-amber-400 tracking-tighter">${'★'.repeat(r.rating || 0)}<span class="text-slate-600">${'★'.repeat(5 - (r.rating || 0))}</span></span>
                 ${r.price ? `<span class="font-semibold text-slate-200">${isWish ? '目安 ' : ''}¥${Number(r.price).toLocaleString()}</span>` : ''}
-                ${(r.place || r.address) ? `
+                ${(showPlaceInSubRow || r.address) ? `
                   <span class="text-slate-300 inline-flex items-center gap-1 min-w-0 max-w-full sm:max-w-md">
                     <i data-lucide="map-pin" class="w-3 h-3 text-slate-400 shrink-0"></i>
-                    ${r.place ? `<span class="truncate font-medium">${escapeHtml(r.place)}</span>` : ''}
-                    ${(r.place && r.address) ? `<span class="text-slate-500 shrink-0">・</span>` : ''}
+                    ${showPlaceInSubRow ? `<span class="truncate font-medium">${escapeHtml(r.place)}</span>` : ''}
+                    ${(showPlaceInSubRow && r.address) ? `<span class="text-slate-500 shrink-0">・</span>` : ''}
                     ${r.address ? `<span class="truncate text-slate-400 text-[11px]">${escapeHtml(r.address)}</span>` : ''}
                   </span>
                 ` : ''}
@@ -1499,7 +1561,7 @@
                       <i data-lucide="gift" class="w-3 h-3"></i>${cat.doneVerb}！（ほうびへ）
                     </button>
                   ` : ''}
-                  ${mSaveUrl && r.mainCat !== 'purchase' ? `
+                  ${mSaveUrl && mCat !== 'purchase' ? `
                     <a href="${escapeHtml(mSaveUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[10px] sm:text-[11px] font-medium text-emerald-300 transition">
                       <i data-lucide="bookmark" class="w-3 h-3"></i>マップで保存
                     </a>
